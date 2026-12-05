@@ -38,7 +38,7 @@ const MobileBottomNavigation = () => {
         borderTop: "1px solid",
         borderColor: "divider",
         borderRadius: 0,
-        pb: "env(safe-area-inset-bottom)",
+        pb: "max(8px, env(safe-area-inset-bottom, 0px))",
       }}
     >
       <BottomNavigation
@@ -50,11 +50,13 @@ const MobileBottomNavigation = () => {
         sx={{
           backgroundColor: "background.paper",
           height: 64,
+          px: 0.5,
           "& .Mui-selected": {
             color: "primary.main",
           },
           "& .MuiBottomNavigationAction-root": {
             borderTop: "3px solid transparent",
+            minWidth: 0,
           },
           "& .Mui-selected.MuiBottomNavigationAction-root": {
             borderTopColor: "primary.main",

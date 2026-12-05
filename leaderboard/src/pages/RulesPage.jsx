@@ -63,12 +63,12 @@ export const RulesContent = ({ deadline, summary, loading }) => {
 
       <RuleSection title="Prizes & Payouts">
         {payouts ? (
-          <Stack spacing={1.25} component="ol" sx={{ p: 0, m: 0, listStyle: "none" }}>
+          <Stack spacing={0.75} component="ol" sx={{ p: 0, m: 0, listStyle: "none" }}>
             {payouts.map((tier) => (
-              <Box component="li" key={tier.position} sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.25, p: 1.5, borderRadius: 2, bgcolor: "rgba(212,175,55,0.08)", minWidth: 0 }}>
+              <Box component="li" key={tier.position} sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", alignItems: "center", gap: 1.5, px: 1.5, py: 1, borderRadius: 2, bgcolor: "rgba(212,175,55,0.08)", minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 750 }}>{formatPlace(tier.position)} Place</Typography>
-                <Typography sx={{ fontWeight: 850, color: "primary.main", whiteSpace: "nowrap" }}>
-                  — {formatUsdCents(tier.amountCents)}
+                <Typography sx={{ fontWeight: 850, color: "primary.main", whiteSpace: "nowrap", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
+                  {formatUsdCents(tier.amountCents)}
                 </Typography>
               </Box>
             ))}

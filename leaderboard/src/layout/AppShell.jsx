@@ -116,7 +116,7 @@ const AppShell = () => {
             maxWidth: { xs: "1600px", lg: "none" },
             marginInline: "auto",
             px: { xs: 2, sm: 3, md: 3, lg: 1.5, xl: 2 },
-            pb: { xs: "calc(92px + env(safe-area-inset-bottom))", lg: 5 },
+            pb: { xs: "calc(92px + max(8px, env(safe-area-inset-bottom, 0px)))", lg: 5 },
           }}
         >
           {hideScoreboard ? null : <ScoreboardStrip />}

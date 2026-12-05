@@ -145,16 +145,12 @@ const AdminPayoutsPage = () => {
           </Alert>
         ) : null}
         {summary && !summary.payoutConfigJson ? <Typography sx={{ mb: 2 }}>No payout distribution configured.</Typography> : null}
-        <Stack spacing={1.5}>
+        <Stack spacing={1}>
           {draft.map((tier, index) => (
-            <Box key={tier.position} sx={{ p: 1.5, border: "1px solid", borderColor: "divider", borderRadius: 2, minWidth: 0 }}>
-              <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
-                <Typography sx={{ fontWeight: 800 }}>{formatPlace(tier.position)} place</Typography>
-              </Stack>
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "minmax(0, 1fr) 150px" }, gap: 1.5 }}>
-                <TextField label="Label (optional)" size="small" value={tier.label} onChange={(event) => update(index, "label", event.target.value)} inputProps={{ maxLength: 60 }} sx={{ minWidth: 0 }} />
-                <TextField label="Amount ($)" type="number" size="small" value={tier.amount} onChange={(event) => update(index, "amount", event.target.value)} inputProps={{ min: 0, step: 0.01 }} sx={{ minWidth: 0 }} />
-              </Box>
+            <Box key={tier.position} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "112px minmax(0, 1fr) 150px" }, alignItems: "center", gap: 1, p: 1.25, border: "1px solid", borderColor: "divider", borderRadius: 2, minWidth: 0 }}>
+              <Typography sx={{ fontWeight: 800 }}>{formatPlace(tier.position)} place</Typography>
+              <TextField label="Label (optional)" size="small" value={tier.label} onChange={(event) => update(index, "label", event.target.value)} inputProps={{ maxLength: 60 }} sx={{ minWidth: 0 }} />
+              <TextField label="Amount ($)" type="number" size="small" value={tier.amount} onChange={(event) => update(index, "amount", event.target.value)} inputProps={{ min: 0, step: 0.01 }} sx={{ minWidth: 0 }} />
             </Box>
           ))}
         </Stack>
