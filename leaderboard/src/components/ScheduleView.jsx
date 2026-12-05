@@ -232,7 +232,7 @@ const ScheduleCardPickSplit = ({ game, pickSplit, loading, error }) => {
   );
 };
 
-const TeamRow = ({ game, side, isFinal, winnerTeam }) => {
+const TeamRow = ({ game, side, isFinal, showScore, winnerTeam }) => {
   const team = game?.[side] || {};
   const teamName = team.displayName || team.abbr || "TBD";
   const isWinner = isFinal && Boolean(winnerTeam) && winnerTeam === team.abbr;
@@ -257,7 +257,7 @@ const TeamRow = ({ game, side, isFinal, winnerTeam }) => {
           <span className="schedule-team-winner-label">Winner</span>
         ) : null}
       </div>
-      {isFinal ? <span className="schedule-team-score">{score}</span> : null}
+      {showScore ? <span className="schedule-team-score">{score}</span> : null}
     </div>
   );
 };
@@ -265,6 +265,7 @@ const TeamRow = ({ game, side, isFinal, winnerTeam }) => {
 const ScheduleCard = ({ game, pickSplit, pickLoading, pickError }) => {
   const statusKind = getStatusKind(game);
   const isFinal = statusKind === "final";
+  const showScore = statusKind === "live" || isFinal;
   const winnerTeam = isFinal ? getFinalGameWinner(game) : "";
   const statusPresentation = getGameStatusPresentation(statusKind);
   const network = game?.network || "Network TBD";
@@ -315,12 +316,14 @@ const ScheduleCard = ({ game, pickSplit, pickLoading, pickError }) => {
           game={game}
           side="away"
           isFinal={isFinal}
+          showScore={showScore}
           winnerTeam={winnerTeam}
         />
         <TeamRow
           game={game}
           side="home"
           isFinal={isFinal}
+          showScore={showScore}
           winnerTeam={winnerTeam}
         />
       </div>

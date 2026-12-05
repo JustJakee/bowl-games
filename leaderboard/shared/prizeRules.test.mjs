@@ -51,28 +51,43 @@ test("legacy canonical selection considers latest pick activity", () => {
   assert.equal(countConfirmedPaidEntries({ entries, picks, seasonId: "season-1" }), 1);
 });
 
-test("payout tiers must be unique, positive, consecutive, and exactly 100 percent", () => {
+test("four fixed payout tiers allow zero and require consecutive cent amounts", () => {
   const valid = validatePayoutTiers([
-    { position: 2, percentageBasisPoints: 3333, label: "Runner up" },
-    { position: 1, percentageBasisPoints: 6667, label: "Champion" },
+    { position: 2, amountCents: 500, label: "Runner up" },
+    { position: 1, amountCents: 500, label: "Champion" },
+    { position: 3, amountCents: 0 },
+    { position: 4, amountCents: 0 },
   ]);
-  assert.deepEqual(valid.map((tier) => tier.position), [1, 2]);
+  assert.deepEqual(valid.map((tier) => tier.amountCents), [500, 500, 0, 0]);
   assert.equal(parsePayoutTiers(null), null);
-  assert.throws(() => validatePayoutTiers([{ position: 1, percentageBasisPoints: 5000 }]), /100%/);
+  assert.throws(() => validatePayoutTiers([{ position: 1, amountCents: 500 }]), /all four/);
   assert.throws(() => validatePayoutTiers([
-    { position: 1, percentageBasisPoints: 5000 },
-    { position: 1, percentageBasisPoints: 5000 },
+    { position: 1, amountCents: 500 },
+    { position: 1, amountCents: 500 },
+    { position: 3, amountCents: 0 },
+    { position: 4, amountCents: 0 },
   ]), /consecutive/);
-  assert.throws(() => validatePayoutTiers([{ position: 1, percentageBasisPoints: -1 }]), /greater than 0/);
-  assert.throws(() => validatePayoutTiers([]), /at least one/);
+  assert.throws(() => validatePayoutTiers([
+    { position: 1, amountCents: -1 }, { position: 2, amountCents: 0 },
+    { position: 3, amountCents: 0 }, { position: 4, amountCents: 0 },
+  ]), /non-negative/);
 });
 
-test("deterministic cent allocation always distributes the full pool", () => {
+test("fixed dollar payouts remain unchanged when paid entry count changes", () => {
   const tiers = validatePayoutTiers([
+    { position: 1, amountCents: 500 }, { position: 2, amountCents: 500 },
+    { position: 3, amountCents: 0 }, { position: 4, amountCents: 0 },
+  ]);
+  assert.deepEqual(calculatePayouts(1000, tiers).map((tier) => tier.payoutCents), [500, 500, 0, 0]);
+  assert.deepEqual(calculatePayouts(1500, tiers).map((tier) => tier.payoutCents), [500, 500, 0, 0]);
+});
+
+test("existing percentage records remain readable until an admin replaces them", () => {
+  const tiers = parsePayoutTiers(JSON.stringify([
     { position: 1, percentageBasisPoints: 3333 },
     { position: 2, percentageBasisPoints: 3333 },
     { position: 3, percentageBasisPoints: 3334 },
-  ]);
+  ]));
   assert.deepEqual(calculatePayouts(1, tiers).map((tier) => tier.payoutCents), [0, 0, 1]);
   assert.deepEqual(calculatePayouts(2, tiers).map((tier) => tier.payoutCents), [1, 0, 1]);
   const paidCount = 7;

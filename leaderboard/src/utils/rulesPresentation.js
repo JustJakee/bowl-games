@@ -9,9 +9,6 @@ export const formatRulesDeadline = (picksLockAt, rawGames = [], locale = "en-US"
   }).format(new Date(effective));
 };
 
-export const formatPayoutPercent = (basisPoints) =>
-  `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(basisPoints / 100)}%`;
-
 export const formatPlace = (position) => {
   const suffix = position % 100 >= 11 && position % 100 <= 13
     ? "th"

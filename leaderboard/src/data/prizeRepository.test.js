@@ -33,14 +33,15 @@ test("invalid aggregate responses and unconfirmed payout writes fail closed", as
   try {
     await assert.rejects(loadPrizeSummary({ seasonId: "season-1" }), /could not be verified/);
     await assert.rejects(publishSeasonPayouts({ seasonId: "season-1", tiers: [
-      { position: 1, percentageBasisPoints: 10000 },
+      { position: 1, amountCents: 500 }, { position: 2, amountCents: 0 },
+      { position: 3, amountCents: 0 }, { position: 4, amountCents: 0 },
     ] }), /could not be confirmed/);
   } finally {
     __setPrizeDataClientForTests(null);
   }
 });
 
-test("payout publishing sends validated percentages, not paid totals", async () => {
+test("payout publishing sends four cent amounts through the original mutation", async () => {
   let input;
   __setPrizeDataClientForTests({ mutations: {
     publishSeasonPayouts: async (argumentsValue, options) => {
@@ -50,11 +51,14 @@ test("payout publishing sends validated percentages, not paid totals", async () 
   } });
   try {
     await publishSeasonPayouts({ seasonId: "season-1", tiers: [
-      { position: 1, percentageBasisPoints: 10000, label: "Winner" },
+      { position: 1, amountCents: 500, label: "Winner" },
+      { position: 2, amountCents: 500 },
+      { position: 3, amountCents: 0 },
+      { position: 4, amountCents: 0 },
     ] });
     assert.deepEqual(Object.keys(input.argumentsValue).sort(), ["payoutConfigJson", "seasonId"]);
     assert.deepEqual(input.options, { authMode: "userPool" });
-    assert.equal(JSON.parse(input.argumentsValue.payoutConfigJson)[0].percentageBasisPoints, 10000);
+    assert.deepEqual(JSON.parse(input.argumentsValue.payoutConfigJson).map((tier) => tier.amountCents), [500, 500, 0, 0]);
   } finally {
     __setPrizeDataClientForTests(null);
   }

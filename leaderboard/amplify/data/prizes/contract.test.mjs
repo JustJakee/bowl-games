@@ -21,8 +21,10 @@ after(() => { delete globalThis.__prizeContractClient; });
 const player = { sub: "player-1", groups: ["player"] };
 const admin = { sub: "admin-1", groups: ["admin"] };
 const tiers = JSON.stringify([
-  { position: 1, percentageBasisPoints: 6000, label: "Champion" },
-  { position: 2, percentageBasisPoints: 4000, label: "Runner up" },
+  { position: 1, amountCents: 300, label: "Champion" },
+  { position: 2, amountCents: 200, label: "Runner up" },
+  { position: 3, amountCents: 0, label: "" },
+  { position: 4, amountCents: 0, label: "" },
 ]);
 let payout;
 let entries;
@@ -101,6 +103,31 @@ test("admin publication creates then updates one season record", async () => {
   assert.equal((await handler({ fieldName: "prizePoolSummary", arguments: {
     seasonId: "season-1",
   }, identity: player })).payoutConfigJson, tiers);
+});
+
+test("server rejects allocations below or above the freshly calculated pool", async () => {
+  const makeEvent = (firstAmount) => ({ fieldName: "publishSeasonPayouts", arguments: {
+    seasonId: "season-1", payoutConfigJson: JSON.stringify([
+      { position: 1, amountCents: firstAmount },
+      { position: 2, amountCents: 0 },
+      { position: 3, amountCents: 0 },
+      { position: 4, amountCents: 0 },
+    ]),
+  }, identity: admin });
+  await assert.rejects(handler(makeEvent(499)), /current prize pool/);
+  await assert.rejects(handler(makeEvent(501)), /current prize pool/);
+  assert.deepEqual(writes, []);
+
+  await handler(makeEvent(500));
+  entries.push({ id: "entry-3", owner: "owner-3", seasonId: "season-1", paymentStatus: "paid" });
+  await assert.rejects(handler(makeEvent(500)), /current prize pool/);
+  assert.equal(writes.length, 1);
+  assert.equal(payout.payoutConfigJson, JSON.stringify([
+    { position: 1, amountCents: 500, label: "" },
+    { position: 2, amountCents: 0, label: "" },
+    { position: 3, amountCents: 0, label: "" },
+    { position: 4, amountCents: 0, label: "" },
+  ]));
 });
 
 test("inactive seasons and unauthenticated readers are rejected before entry reads", async () => {

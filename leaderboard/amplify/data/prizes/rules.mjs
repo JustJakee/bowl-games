@@ -33,9 +33,15 @@ export const buildPrizeSummary = ({ season, seasonId, entries, picks, config }) 
   };
 };
 
-export const preparePayoutPublication = (identity, serializedTiers) => {
+export const preparePayoutPublication = (identity, serializedTiers, poolCents) => {
   assertPayoutAdmin(identity);
   const tiers = parsePayoutTiers(serializedTiers);
   if (!tiers) throw new Error("A valid payout distribution is required.");
-  return JSON.stringify(validatePayoutTiers(tiers));
+  const amounts = validatePayoutTiers(tiers);
+  if (!Number.isSafeInteger(poolCents) || poolCents < 0)
+    throw new Error("The current prize pool is invalid.");
+  const allocatedCents = amounts.reduce((sum, tier) => sum + BigInt(tier.amountCents), 0n);
+  if (allocatedCents !== BigInt(poolCents))
+    throw new Error("The four payout amounts must total the current prize pool exactly.");
+  return JSON.stringify(amounts);
 };

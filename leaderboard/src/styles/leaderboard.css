@@ -377,14 +377,6 @@
   display: none;
 }
 
-.leaderboard-prize-note {
-  margin: 0;
-  padding: 0.95rem 1.35rem;
-  color: var(--color-muted);
-  font-size: 0.86rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
 .leaderboard-loading,
 .leaderboard-empty-state {
   display: grid;
@@ -577,10 +569,6 @@
     font-size: 0.78rem;
   }
 
-  .leaderboard-prize-note {
-    padding: 0.9rem 1rem;
-    font-size: 0.76rem;
-  }
 }
 
 @media (max-width: 600px) {

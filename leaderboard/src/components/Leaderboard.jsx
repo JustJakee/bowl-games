@@ -46,11 +46,6 @@ const Leaderboard = ({ entries, loading = false, isLive = false, payoutsByPositi
           payoutsByPosition={payoutsByPosition}
           isLive={isLive}
         />
-        {isLive && Object.keys(payoutsByPosition).length > 0 ? (
-          <p className="leaderboard-prize-note">
-            Current payouts may change as confirmed paid entries change.
-          </p>
-        ) : null}
       </section>
     </div>
   );

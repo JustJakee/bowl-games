@@ -10,6 +10,7 @@ import PageLoading from "../components/common/PageLoading.jsx";
 import { isLeaderboardPageLoading } from "../utils/pageReadiness.js";
 import { usePrizeSummary } from "../hooks/usePrizeSummary.js";
 import { calculatePayouts, parsePayoutTiers } from "../../shared/prizeRules.mjs";
+import LeaderboardPayoutSummary from "../features/leaderboard/LeaderboardPayoutSummary.jsx";
 
 const LeaderboardPage = () => {
   const { picksLocked, currentSeasonYear } = useAppData();
@@ -32,12 +33,13 @@ const LeaderboardPage = () => {
   } = useSeasonLeaderboard();
   const { summary: prizeSummary } = usePrizeSummary();
   let payoutsByPosition = {};
+  let payouts = null;
   try {
     const tiers = parsePayoutTiers(prizeSummary?.payoutConfigJson);
     if (tiers && prizeSummary) {
+      payouts = calculatePayouts(prizeSummary.prizePoolCents, tiers);
       payoutsByPosition = Object.fromEntries(
-        calculatePayouts(prizeSummary.prizePoolCents, tiers)
-          .map((tier) => [tier.position, tier.payoutCents]),
+        payouts.map((tier) => [tier.position, tier.payoutCents]),
       );
     }
   } catch {
@@ -72,6 +74,7 @@ const LeaderboardPage = () => {
         picksLocked={picksLocked}
         seasonYear={currentSeasonYear}
       />
+      <LeaderboardPayoutSummary payouts={payouts} />
       {criticalError && !(connectivityFailure && connectionStatus !== "ready") ? (
         <Alert
           severity="error"

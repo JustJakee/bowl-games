@@ -1,5 +1,5 @@
 // UI — LAYOUT — REACT
-// Desktop and mobile navigation share this authenticated shell and scoreboard entry point.
+// Desktop and mobile navigation share this authenticated shell.
 import { useState } from "react";
 import {
   Box,
@@ -52,7 +52,7 @@ const AppShell = () => {
   const isDesktop = useMediaQuery(theme.breakpoints.up("lg"));
   const username = profile?.username || "Player";
   const hideScoreboard =
-    pathname === "/schedule" || pathname.startsWith("/schedule/");
+    !isDesktop || pathname === "/schedule" || pathname.startsWith("/schedule/");
 
   return (
     <Box

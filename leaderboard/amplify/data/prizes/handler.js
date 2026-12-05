@@ -84,12 +84,15 @@ export const handler = async (event) => {
 
   if (event.fieldName === "publishSeasonPayouts") {
     assertPayoutAdmin(event.identity);
-    const payoutConfigJson = preparePayoutPublication(
-      event.identity, event.arguments?.payoutConfigJson,
-    );
     const season = await getSeason(seasonId);
     assertActivePrizeSeason(season, seasonId);
-    const existing = await getPayout(seasonId);
+    const [existing, entries, picks] = await Promise.all([
+      getPayout(seasonId), getEntries(seasonId), getPicks(seasonId),
+    ]);
+    const { prizePoolCents } = buildPrizeSummary({ season, seasonId, entries, picks, config: existing });
+    const payoutConfigJson = preparePayoutPublication(
+      event.identity, event.arguments?.payoutConfigJson, prizePoolCents,
+    );
     const input = { id: seasonId, seasonId, payoutConfigJson };
     const result = existing
       ? await client.models.SeasonPayout.update(input, {

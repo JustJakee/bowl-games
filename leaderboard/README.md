@@ -49,9 +49,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts/generate-brand-icons
 
 ### Rules & Prizes
 
-The Rules page shows the effective pick deadline and the current $5-per-confirmed-paid-entry prize pool. A server-side `prizePoolSummary` query returns only the active season's aggregate count and amount; player payment records are not returned to the page. The count and payouts refresh while the page is open.
+The Rules page shows the effective pick deadline and the current $5-per-confirmed-paid-entry prize pool. The existing server-side `prizePoolSummary` query returns the active season's aggregate paid count, pool, and saved payout configuration without exposing player payment records. The count and payouts refresh while the page is open.
 
-Administrators can open **Admin → Payouts** to add winning places, enter percentages (up to two decimal places), and publish a distribution. Percentages must total exactly 100%. No distribution is prefilled or published for existing seasons. The backend validates every publication and stores it per season; the Rules and Leaderboard pages then show current amounts based on confirmed payments.
+Administrators use **Admin → Payouts** to enter four dollar amounts for 1st through 4th place. Zero-dollar places are allowed. The existing admin-only publish operation recalculates the confirmed paid pool and requires the four amounts to total it exactly before saving integer cents in the season's existing `SeasonPayout.payoutConfigJson` field. Saved dollar amounts stay fixed if payment counts change; the admin must review and save a new allocation. Existing percentage records remain readable until replaced by an admin. Rules and Leaderboard display saved amounts.
 
 ### `npm run preview`
 
