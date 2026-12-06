@@ -11,6 +11,7 @@ validation or that production has migrated.
 | ---------------------------------------------------------- | --------------------------------------------------------------------- |
 | Architecture, migration boundaries, source map             | [Architecture](architecture.md)                                       |
 | Models, indexes, authorization                             | [Data and authorization](data-and-authorization.md)                   |
+| Staging AWS DynamoDB table names and cleanup boundaries     | [AWS DynamoDB resource map](aws-dynamodb-resource-map.md)             |
 | Sign-up, approval, sessions, profiles                      | [Authentication and registration](authentication-and-registration.md) |
 | Single entry, persistence, autosave, server guards         | [Entries and picks](entries-and-picks.md)                             |
 | Season lifecycle, deadlines, previous results              | [Seasons and history](seasons-and-history.md)                         |
