@@ -80,3 +80,14 @@ test("pending never masks an open test season or an admin-controlled locked stat
     "unavailable",
   );
 });
+
+test("a real draft season with no games remains pending", () => {
+  const realSeason = { ...fixture.season, id: "bowl-2026", slug: "bowl-2026", status: "draft", isTestSeason: false };
+  const realConfig = { ...fixture.seasonConfig, seasonId: realSeason.id };
+  assert.equal(shouldShowSeasonPending({
+    season: realSeason,
+    seasonConfig: realConfig,
+    games: [],
+    now: locksAt + 1,
+  }), true);
+});

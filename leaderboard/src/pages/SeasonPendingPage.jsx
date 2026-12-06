@@ -33,7 +33,7 @@ export default function SeasonPendingPage({ season, seasonConfig }) {
   }, [season?.id, season?.year]);
 
   const opensAt = Date.parse(seasonConfig?.picksOpenAt || "");
-  const openingText = Number.isFinite(opensAt)
+  const openingText = season?.status === "open" && Number.isFinite(opensAt)
     ? new Intl.DateTimeFormat(undefined, {
         dateStyle: "full",
         timeStyle: "short",

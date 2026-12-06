@@ -811,6 +811,14 @@ for (const field of [
   });
 }
 
+test("a draft season with zero games rejects all player entry and pick writes", async () => {
+  season.status = "draft";
+  games = [];
+  for (const field of ["createSeasonEntry", "updateSeasonEntry", "saveSeasonPick"])
+    await assert.rejects(handler(event(field)), /not open for picks/);
+  assert.equal(writes.length, 0);
+});
+
 test("update/save reject foreign or deleted entries; save rejects a foreign game or team", async () => {
   for (const field of ["updateSeasonEntry", "saveSeasonPick"]) {
     await assert.rejects(
