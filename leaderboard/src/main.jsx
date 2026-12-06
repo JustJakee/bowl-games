@@ -15,6 +15,7 @@ import { InstallProvider } from "./pwa/InstallContext.jsx";
 import { registerServiceWorker } from "./pwa/registerServiceWorker.js";
 import AppErrorBoundary from "./components/common/AppErrorBoundary.jsx";
 import { LeaderboardProvider } from "./hooks/useSeasonLeaderboard.js";
+import { RefreshClockProvider } from "./app/RefreshClock.jsx";
 
 registerServiceWorker();
 
@@ -25,17 +26,19 @@ root.render(
       <CssBaseline />
       <AppErrorBoundary>
         <BrowserRouter>
-          <InstallProvider>
-            <AuthProvider>
-              <ScoreboardProvider>
-                <AppDataProvider>
-                  <LeaderboardProvider>
-                    <App />
-                  </LeaderboardProvider>
-                </AppDataProvider>
-              </ScoreboardProvider>
-            </AuthProvider>
-          </InstallProvider>
+          <RefreshClockProvider>
+            <InstallProvider>
+              <AuthProvider>
+                <ScoreboardProvider>
+                  <AppDataProvider>
+                    <LeaderboardProvider>
+                      <App />
+                    </LeaderboardProvider>
+                  </AppDataProvider>
+                </ScoreboardProvider>
+              </AuthProvider>
+            </InstallProvider>
+          </RefreshClockProvider>
         </BrowserRouter>
       </AppErrorBoundary>
     </ThemeProvider>

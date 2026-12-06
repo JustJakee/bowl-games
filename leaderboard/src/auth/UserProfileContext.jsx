@@ -14,6 +14,7 @@ import {
   updateCurrentUserFavoriteTeam,
 } from "./userProfile";
 import { isConnectivityFailure } from "../pwa/networkError.js";
+import { useRefreshClock } from "../app/RefreshClock.jsx";
 
 const UserProfileContext = createContext(null);
 
@@ -50,6 +51,7 @@ export const applySavedFavoriteTeamToState = (
     : current;
 
 export const UserProfileProvider = ({ children }) => {
+  const { pathname, navigationKey, slowTick, canRefresh } = useRefreshClock();
   const { hasValidTokens, isAuthenticated, isConfigured, isLoading, user } =
     useAuth();
   const [state, setState] = useState({
@@ -59,6 +61,7 @@ export const UserProfileProvider = ({ children }) => {
   });
   const [retryKey, setRetryKey] = useState(0);
   const profileRequestIdRef = useRef(0);
+  const lastAccountRefreshKeyRef = useRef(null);
   const retryProfile = useCallback(() => setRetryKey((current) => current + 1), []);
 
   const owner = user?.userId || null;
@@ -136,6 +139,20 @@ export const UserProfileProvider = ({ children }) => {
     window.addEventListener("online", retryProfile);
     return () => window.removeEventListener("online", retryProfile);
   }, [retryProfile, state.status]);
+
+  useEffect(() => {
+    if (!canRefresh || !owner) return;
+    const accountRoute = pathname === "/more" || pathname === "/admin/account";
+    const refreshKey = accountRoute ? `${navigationKey}:${slowTick}` : "";
+    if (!refreshKey || lastAccountRefreshKeyRef.current === null) {
+      lastAccountRefreshKeyRef.current = refreshKey;
+      return;
+    }
+    if (lastAccountRefreshKeyRef.current !== refreshKey) {
+      lastAccountRefreshKeyRef.current = refreshKey;
+      retryProfile();
+    }
+  }, [canRefresh, navigationKey, owner, pathname, retryProfile, slowTick]);
 
   const updateFavoriteTeam = useCallback(
     async (favoriteTeamId) => {

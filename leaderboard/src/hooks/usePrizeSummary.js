@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useScoreboard } from "../context/NCAAFDataContext.jsx";
 import { loadPrizeSummary } from "../data/prizeRepository.js";
+import { useRefreshClock } from "../app/RefreshClock.jsx";
 
 export const usePrizeSummary = () => {
+  const { slowTick, canRefresh } = useRefreshClock();
   const { season } = useScoreboard();
   const seasonId = season?.id || "";
   const requestIdRef = useRef(0);
@@ -37,15 +39,11 @@ export const usePrizeSummary = () => {
       setState({ seasonId: "", summary: null, loading: false, error: "" });
       return;
     }
-    void reload();
-    const timer = window.setInterval(() => void reload(), 60_000);
-    window.addEventListener("online", reload);
+    if (canRefresh) void reload();
     return () => {
       requestIdRef.current += 1;
-      window.clearInterval(timer);
-      window.removeEventListener("online", reload);
     };
-  }, [reload, seasonId]);
+  }, [canRefresh, reload, seasonId, slowTick]);
 
   return {
     summary: state.seasonId === seasonId ? state.summary : null,

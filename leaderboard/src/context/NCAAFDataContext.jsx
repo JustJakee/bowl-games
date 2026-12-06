@@ -1,6 +1,7 @@
 // STATE — SCOREBOARD — REACT CONTEXT
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
@@ -13,10 +14,13 @@ import { selectPickableGames } from "../utils/scoreboardGames";
 import { createLatestLoadGuard } from "./latestLoad";
 import { browserIsOffline, useOfflineStatus } from "../pwa/useOfflineStatus.js";
 import { isConnectivityFailure } from "../pwa/networkError.js";
+import { isLiveDataRoute, useRefreshClock } from "../app/RefreshClock.jsx";
 
 const ScoreboardContext = createContext(null);
+const keepCurrentIfEqual = (current, next) =>
+  JSON.stringify(current) === JSON.stringify(next) ? current : next;
 
-export const ScoreboardProvider = ({ pollMs = 60_000, children }) => {
+export const ScoreboardProvider = ({ children }) => {
   const {
     hasValidTokens,
     isAuthenticated,
@@ -24,6 +28,9 @@ export const ScoreboardProvider = ({ pollMs = 60_000, children }) => {
     isLoading: authLoading,
     isUnavailable: authUnavailable,
   } = useAuth();
+  const { pathname, navigationKey, canRefresh, fastTick, slowTick } = useRefreshClock();
+  const refreshTick = pathname === "/install" ? null :
+    isLiveDataRoute(pathname) ? fastTick : slowTick;
   const offline = useOfflineStatus();
   const [data, setData] = useState(null);
   const [allGames, setAllGames] = useState(null);
@@ -40,14 +47,13 @@ export const ScoreboardProvider = ({ pollMs = 60_000, children }) => {
   const [refreshing, setRefreshing] = useState(false);
   const firstLoad = useRef(true);
   const loadGuard = useRef(createLatestLoadGuard());
+  const inFlightRef = useRef(null);
+  const canRefreshRef = useRef(canRefresh);
+  canRefreshRef.current = canRefresh;
   const canLoadData =
     !authLoading && isConfigured && isAuthenticated && hasValidTokens;
 
-  const load = async () => {
-    if (!canLoadData) {
-      return;
-    }
-
+  const loadOnce = useCallback(async () => {
     const requestId = loadGuard.current.start();
     const initial = firstLoad.current;
     if (initial) setLoading(true);
@@ -83,11 +89,11 @@ export const ScoreboardProvider = ({ pollMs = 60_000, children }) => {
       const picksResponse = selectPickableGames(normalizedResponse);
 
       if (!mounted.current || !loadGuard.current.isCurrent(requestId)) return;
-      setSeason(response.season);
-      setSeasonConfig(response.seasonConfig);
-      setRawGames(response.rawGames || []);
-      setData(filteredResponse);
-      setAllGames(picksResponse);
+      setSeason((current) => keepCurrentIfEqual(current, response.season));
+      setSeasonConfig((current) => keepCurrentIfEqual(current, response.seasonConfig));
+      setRawGames((current) => keepCurrentIfEqual(current, response.rawGames || []));
+      setData((current) => keepCurrentIfEqual(current, filteredResponse));
+      setAllGames((current) => keepCurrentIfEqual(current, picksResponse));
       setError("");
       setErrorIsConnectivity(false);
       setConnectionStatus(browserIsOffline() ? "offline" : "ready");
@@ -107,7 +113,27 @@ export const ScoreboardProvider = ({ pollMs = 60_000, children }) => {
       setRefreshing(false);
       firstLoad.current = false;
     }
-  };
+  }, []);
+
+  const load = useCallback(() => {
+    if (!canLoadData) return Promise.resolve();
+    if (inFlightRef.current) {
+      inFlightRef.current.queued = true;
+      return inFlightRef.current.promise;
+    }
+    const operation = { queued: false, promise: null };
+    operation.promise = (async () => {
+      do {
+        operation.queued = false;
+        await loadOnce();
+      } while (operation.queued && mounted.current && canRefreshRef.current &&
+        inFlightRef.current === operation);
+    })().finally(() => {
+      if (inFlightRef.current === operation) inFlightRef.current = null;
+    });
+    inFlightRef.current = operation;
+    return operation.promise;
+  }, [canLoadData, loadOnce]);
 
   useEffect(() => {
     setConnectionStatus((current) =>
@@ -126,6 +152,7 @@ export const ScoreboardProvider = ({ pollMs = 60_000, children }) => {
 
     if (!canLoadData) {
       loadGuard.current.invalidate();
+      inFlightRef.current = null;
       setData(null);
       setAllGames(null);
       setSeason(null);
@@ -137,22 +164,17 @@ export const ScoreboardProvider = ({ pollMs = 60_000, children }) => {
       setRefreshing(false);
       firstLoad.current = true;
 
-      return () => {
-        mounted.current = false;
-        loadGuard.current.invalidate();
-      };
     }
-
-    load();
-    const id = setInterval(load, pollMs);
-    window.addEventListener("online", load);
     return () => {
       mounted.current = false;
       loadGuard.current.invalidate();
-      clearInterval(id);
-      window.removeEventListener("online", load);
+      inFlightRef.current = null;
     };
-  }, [authLoading, canLoadData, pollMs]);
+  }, [authLoading, canLoadData]);
+
+  useEffect(() => {
+    if (canLoadData && canRefresh) void load();
+  }, [canLoadData, canRefresh, load, navigationKey, refreshTick]);
 
   const value = useMemo(
     () => ({
@@ -179,6 +201,7 @@ export const ScoreboardProvider = ({ pollMs = 60_000, children }) => {
       error,
       errorIsConnectivity,
       connectionStatus,
+      load,
     ],
   );
 

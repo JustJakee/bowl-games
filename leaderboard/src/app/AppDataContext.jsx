@@ -33,6 +33,7 @@ import { runSingleFlight } from "../data/canonicalEntry";
 import { isConnectivityFailure } from "../pwa/networkError.js";
 import { useOfflineStatus } from "../pwa/useOfflineStatus.js";
 import OfflineIndicator from "../pwa/OfflineIndicator.jsx";
+import { useRefreshClock } from "./RefreshClock.jsx";
 
 const AppDataContext = createContext(null);
 const LEGACY_ACTIVE_ENTRY_STORAGE_PREFIX = "bobs-bowl-games-active-entry";
@@ -74,6 +75,7 @@ const buildMatchups = (scoreboardGames = []) => {
 };
 
 export const AppDataProvider = ({ children }) => {
+  const { pathname, navigationKey, slowTick, canRefresh } = useRefreshClock();
   const { allGames: scoreboardGames, rawGames, season, seasonConfig } = useScoreboard();
   const {
     email,
@@ -116,6 +118,7 @@ export const AppDataProvider = ({ children }) => {
   const applySavedPicksResultRef = useRef(null);
   const autosaveCoordinatorRef = useRef(null);
   const createEntryPromiseRef = useRef(null);
+  const lastAutomaticRefreshKeyRef = useRef("");
 
   const owner = user?.userId || null;
   const currentSeasonId = season?.id || null;
@@ -163,7 +166,7 @@ export const AppDataProvider = ({ children }) => {
     [],
   );
 
-  const loadEntries = useCallback(async () => {
+  const loadEntries = useCallback(async ({ refreshPicks = true } = {}) => {
     const scope = `${owner || "guest"}:${currentSeasonId || "none"}`;
     if (saveScopeRef.current !== scope) return;
     const requestId = ++entriesRequestIdRef.current;
@@ -225,7 +228,9 @@ export const AppDataProvider = ({ children }) => {
       const nextEntries = canonicalEntry ? [canonicalEntry] : [];
       const canonicalEntryId = canonicalEntry?.id || "";
 
-      setEntries(nextEntries);
+      setEntries((current) =>
+        JSON.stringify(current) === JSON.stringify(nextEntries) ? current : nextEntries,
+      );
       if (activeEntryIdRef.current !== canonicalEntryId) {
         setActiveEntryId(canonicalEntryId);
         setHydratedEntryId("");
@@ -233,7 +238,7 @@ export const AppDataProvider = ({ children }) => {
         setPicksError("");
         setPicksErrorIsConnectivity(false);
         setPicksRefreshError("");
-      } else if (hadLoadedScope && canonicalEntryId) {
+      } else if (hadLoadedScope && canonicalEntryId && refreshPicks) {
         setPicksRetryKey((current) => current + 1);
       }
       loadedEntriesScopeRef.current = scope;
@@ -274,14 +279,20 @@ export const AppDataProvider = ({ children }) => {
   }, [loadEntries]);
 
   useEffect(() => {
-    if (!entriesError && !entriesRefreshError && !picksError && !picksRefreshError) return;
-    const retryOnReconnect = () => {
-      if (entriesError || entriesRefreshError) void loadEntries();
-      else setPicksRetryKey((current) => current + 1);
-    };
-    window.addEventListener("online", retryOnReconnect);
-    return () => window.removeEventListener("online", retryOnReconnect);
-  }, [entriesError, entriesRefreshError, loadEntries, picksError, picksRefreshError]);
+    if (!currentSeasonId || !canRefresh) return;
+    const refreshKey = `${navigationKey}:${slowTick}`;
+    if (!lastAutomaticRefreshKeyRef.current) {
+      lastAutomaticRefreshKeyRef.current = refreshKey;
+      return;
+    }
+    if (lastAutomaticRefreshKeyRef.current === refreshKey) return;
+    lastAutomaticRefreshKeyRef.current = refreshKey;
+    const needsEntry = pathname === "/dashboard" || pathname === "/picks" ||
+      pathname === "/more" || pathname === "/schedule" || pathname.startsWith("/schedule/");
+    if (needsEntry) void loadEntries({
+      refreshPicks: pathname === "/dashboard" || pathname === "/picks",
+    });
+  }, [canRefresh, currentSeasonId, loadEntries, navigationKey, pathname, slowTick]);
 
   useEffect(() => {
     activeEntryIdRef.current = activeEntryId;
@@ -355,7 +366,9 @@ export const AppDataProvider = ({ children }) => {
 
         setEntries((currentEntries) =>
           currentEntries.map((currentEntryItem) =>
-            currentEntryItem.id === entry.id ? entry : currentEntryItem,
+            currentEntryItem.id === entry.id &&
+            JSON.stringify(currentEntryItem) !== JSON.stringify(entry)
+              ? entry : currentEntryItem,
           ),
         );
         setSavedSelectionsByGameId(savedPicks.selectionsByGameId);
