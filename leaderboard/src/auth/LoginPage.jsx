@@ -2,6 +2,9 @@ import { useState } from "react";
 import {
   Button,
   CircularProgress,
+  Dialog,
+  DialogContent,
+  Divider,
   IconButton,
   InputAdornment,
   Stack,
@@ -11,6 +14,7 @@ import {
 import VisibilityRoundedIcon from "@mui/icons-material/VisibilityRounded";
 import VisibilityOffRoundedIcon from "@mui/icons-material/VisibilityOffRounded";
 import AuthFormLayout from "./AuthFormLayout";
+import ContactSupportForm from "../components/ContactSupportForm";
 
 /**
  * Builds the `slotProps.input` config for a password field with a
@@ -60,6 +64,7 @@ const LoginPage = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fieldError, setFieldError] = useState("");
+  const [supportOpen, setSupportOpen] = useState(false);
 
   /**
    * Validates that both fields are filled in, then submits the credentials.
@@ -88,12 +93,12 @@ const LoginPage = ({
 
   return (
     <AuthFormLayout
-      title="Sign in to your player account"
-      description="Enter the email and password associated with your Bob's Bowl Games account."
+      title="Welcome Back!"
+      description="Sign in to your player account."
       error={fieldError || error}
       success={success}
     >
-      <Stack component="form" spacing={2.5} onSubmit={handleSubmit}>
+      <Stack component="form" spacing={2} onSubmit={handleSubmit}>
         <TextField
           label="Email"
           type="email"
@@ -103,18 +108,28 @@ const LoginPage = ({
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <TextField
-          label="Password"
-          type={showPassword ? "text" : "password"}
-          autoComplete="current-password"
-          fullWidth
-          required
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          slotProps={{
-            input: passwordToggleInput(showPassword, toggleShowPassword),
-          }}
-        />
+        <Stack spacing={0.25}>
+          <TextField
+            label="Password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            fullWidth
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            slotProps={{
+              input: passwordToggleInput(showPassword, toggleShowPassword),
+            }}
+          />
+          <Button
+            type="button"
+            variant="text"
+            onClick={() => onForgotPassword(email.trim())}
+            sx={{ alignSelf: "flex-start", minHeight: "auto", px: 0, py: 0.5 }}
+          >
+            Forgot password?
+          </Button>
+        </Stack>
         <Button
           type="submit"
           variant="contained"
@@ -127,26 +142,27 @@ const LoginPage = ({
             "SIGN IN"
           )}
         </Button>
-        <Button
-          type="button"
-          variant="text"
-          onClick={() => onForgotPassword(email.trim())}
-          sx={{ alignSelf: "center", minHeight: "auto", p: 0.5 }}
-        >
-          Forgot your password?
-        </Button>
-        <Button type="button" variant="text" onClick={onRegister}>
-          Create an account
+        <Divider sx={{ color: "text.secondary", fontSize: "0.875rem", my: 0.5 }}>
+          New to Bowl Games?
+        </Divider>
+        <Button type="button" variant="outlined" color="primary" fullWidth onClick={onRegister}>
+          Create an Account
         </Button>
       </Stack>
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        sx={{ display: "block", textAlign: "center", mt: 3.5 }}
+      <Button
+        type="button"
+        variant="text"
+        size="small"
+        onClick={() => setSupportOpen(true)}
+        sx={{ display: "block", mx: "auto", mt: 1 }}
       >
-        New accounts can register here and await administrator approval after
-        email verification.
-      </Typography>
+        Trouble signing in? Contact Support
+      </Button>
+      <Dialog open={supportOpen} onClose={() => setSupportOpen(false)} fullWidth maxWidth="sm" aria-label="Contact Support">
+        <DialogContent sx={{ p: { xs: 2, sm: 3 } }}>
+          <ContactSupportForm initialEmail={email} />
+        </DialogContent>
+      </Dialog>
     </AuthFormLayout>
   );
 };

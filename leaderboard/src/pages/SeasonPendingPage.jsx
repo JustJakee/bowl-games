@@ -2,10 +2,15 @@ import { useEffect, useState } from "react";
 import { Alert, Box, CircularProgress, Stack, Typography } from "@mui/material";
 import EventNoteRoundedIcon from "@mui/icons-material/EventNoteRounded";
 import Panel from "../components/common/Panel";
+import ContactSupportForm from "../components/ContactSupportForm";
 import WinnersPodium from "../components/WinnersPodium";
+import { useAuth } from "../auth/AuthContext.jsx";
+import { useUserProfile } from "../auth/UserProfileContext.jsx";
 import { loadPreviousSeasonResults } from "../data/previousSeasonResults";
 
 export default function SeasonPendingPage({ season, seasonConfig }) {
+  const { email } = useAuth();
+  const { profile } = useUserProfile();
   const [history, setHistory] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -100,6 +105,9 @@ export default function SeasonPendingPage({ season, seasonConfig }) {
           tiebreakerTotal={history?.tiebreakerTotal}
         />
       ) : null}
+      <Panel>
+        <ContactSupportForm initialEmail={email || ""} username={profile?.username || ""} />
+      </Panel>
     </Stack>
   );
 }

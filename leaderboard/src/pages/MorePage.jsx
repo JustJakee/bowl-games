@@ -17,6 +17,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import SportsFootballRoundedIcon from "@mui/icons-material/SportsFootballRounded";
 import Panel from "../components/common/Panel";
+import ContactSupportForm from "../components/ContactSupportForm";
 import { useAppData } from "../app/AppDataContext.jsx";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { useUserProfile } from "../auth/UserProfileContext.jsx";
@@ -442,6 +443,9 @@ const MorePage = () => {
         paymentState={paymentState}
         username={profile?.username || ""}
       />
+      <Panel sx={{ mt: 2.5 }}>
+        <ContactSupportForm initialEmail={email || ""} username={profile?.username || ""} />
+      </Panel>
       <ChangePasswordDialog
         open={changePasswordOpen}
         onClose={() => setChangePasswordOpen(false)}

@@ -58,8 +58,9 @@
     "test:secure-picks": "node --test amplify/data/secure-picks/rules.test.mjs amplify/data/secure-picks/contract.test.mjs",
     "test:registration": "node --test amplify/data/registration-admin/rules.test.mjs amplify/data/registration-admin/contract.test.mjs",
     "test:season-experience": "tsx --test src/utils/seasonExperience.test.js src/utils/previousSeason.test.js src/data/historicalResults.test.js",
+    "test:support": "tsx --test src/components/contactSupport.test.js",
     "test:pwa": "tsx --test src/pwa/offline.test.jsx && node --test scripts/tests/pwa-offline.test.mjs",
-    "test": "npm run test:entry && npm run test:picks && npm run test:leaderboard && npm run test:prizes && npm run test:schedule && npm run test:dashboard && npm run test:seed:test26 && npm run test:secure-picks && npm run test:registration && npm run test:season-experience && npm run test:pwa"
+    "test": "npm run test:entry && npm run test:picks && npm run test:leaderboard && npm run test:prizes && npm run test:schedule && npm run test:dashboard && npm run test:seed:test26 && npm run test:secure-picks && npm run test:registration && npm run test:season-experience && npm run test:support && npm run test:pwa"
   },
   "overrides": {
     "@ardatan/relay-compiler@12.0.0": {
