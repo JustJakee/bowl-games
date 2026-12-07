@@ -145,7 +145,7 @@ export const AppDataProvider = ({ children }) => {
     [scoreboardGames],
   );
   const tieBreakerGameId = tieBreakerGame?.id || "";
-  const tieBreakerRequired = Boolean(seasonConfig?.tieBreakerRequired);
+  const tieBreakerRequired = Boolean(seasonConfig?.tieBreakerRequired && tieBreakerGameId);
   const currentEntry = loadedEntriesScope === saveScope
     ? entries.find((entry) => entry.id === activeEntryId) || entries[0] || null
     : null;

@@ -352,6 +352,12 @@ test("updateSeasonEntry dispatches arguments and preserves immutable ownership/p
   assert.deepEqual(writes[0].input, { id: "entry-one", tieBreakerValue: 42 });
 });
 
+test("a TBD championship cannot receive a tiebreaker value", async () => {
+  games[1].teamAAbbr = "TBD";
+  await assert.rejects(handler(event("updateSeasonEntry")), /tiebreaker matchup is not available/);
+  assert.deepEqual(writes, []);
+});
+
 test("saveSeasonPick dispatches create/update/deselection with persisted owner and deterministic ID", async () => {
   const first = await handler(event("saveSeasonPick"));
   assert.equal(first.id, "pick-entry-one-game-one");

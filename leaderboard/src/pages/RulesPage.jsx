@@ -3,6 +3,7 @@ import Panel from "../components/common/Panel.jsx";
 import { useScoreboard } from "../context/NCAAFDataContext.jsx";
 import { usePrizeSummary } from "../hooks/usePrizeSummary.js";
 import { formatUsdCents, parsePayoutTiers } from "../../shared/prizeRules.mjs";
+import { resolvedTiebreakerGame } from "../../shared/gameEligibility.mjs";
 import { formatPlace, formatRulesDeadline } from "../utils/rulesPresentation.js";
 
 const RuleSection = ({ title, children }) => (
@@ -14,7 +15,7 @@ const RuleSection = ({ title, children }) => (
   </Panel>
 );
 
-export const RulesContent = ({ deadline, summary, loading }) => {
+export const RulesContent = ({ deadline, summary, loading, tiebreakerRequired = true }) => {
   let payouts = null;
   try {
     const tiers = parsePayoutTiers(summary?.payoutConfigJson);
@@ -40,7 +41,7 @@ export const RulesContent = ({ deadline, summary, loading }) => {
 
       <RuleSection title="Pick Deadline">
         <Typography>
-          All picks, including the required tiebreaker, must be completed before the official deadline.
+          All picks{tiebreakerRequired ? ", including the required tiebreaker," : ""} must be completed before the official deadline.
           Once picks lock, no selections can be changed — even for games played later.
         </Typography>
         <Typography color="primary.main" sx={{ mt: 1.5, fontWeight: 700 }}>
@@ -56,10 +57,10 @@ export const RulesContent = ({ deadline, summary, loading }) => {
         </Stack>
       </RuleSection>
 
-      <RuleSection title="Tiebreaker">
+      {tiebreakerRequired ? <RuleSection title="Tiebreaker">
         <Typography>A valid tiebreaker selection is required to complete your pick set.</Typography>
         <Typography color="text.secondary" variant="body2" sx={{ mt: 1 }}>Exact tiebreaker rules: If players finish with the same number of correct picks, the tiebreaker determines the winner.</Typography>
-      </RuleSection>
+      </RuleSection> : null}
 
       <RuleSection title="Prizes & Payouts">
         {payouts ? (
@@ -85,7 +86,8 @@ const RulesPage = () => {
   const { seasonConfig, rawGames } = useScoreboard();
   const { summary, loading } = usePrizeSummary();
   const deadline = formatRulesDeadline(seasonConfig?.picksLockAt, rawGames);
-  return <RulesContent deadline={deadline} summary={summary} loading={loading} />;
+  const tiebreakerRequired = Boolean(seasonConfig?.tieBreakerRequired && resolvedTiebreakerGame(rawGames));
+  return <RulesContent deadline={deadline} summary={summary} loading={loading} tiebreakerRequired={tiebreakerRequired} />;
 };
 
 export default RulesPage;

@@ -255,6 +255,30 @@ test("an early canceled or final status does not reveal selections before schedu
   assert.equal(hasGameStarted({ ...game, status: "final" }, deadline), true);
 });
 
+test("TBD matchups do not lock the contest, accept picks, or require a tiebreaker", () => {
+  const unresolved = { ...championship, teamAAbbr: " tbd ", kickoffAt: config.picksOpenAt };
+  const games = [unresolved, game];
+  assert.deepEqual(pickableGames(games), [game]);
+  assert.equal(getEffectivePickDeadline({ games, config }), deadline);
+  assert.throws(() => assertCanSavePick({
+    ...input, games, game: unresolved, selectedTeam: "TBD", now: deadline - 1,
+  }), /not eligible/);
+  const result = buildVisibleSeasonPicks({
+    entries: [{ ...entry, tieBreakerValue: null }],
+    picks: [
+      { id: "valid", entryId: entry.id, gameId: game.id, selectedTeam: "AAA" },
+      { id: "unresolved", entryId: entry.id, gameId: unresolved.id, selectedTeam: "TBD" },
+    ],
+    games,
+    config,
+    identity: input.identity,
+    now: deadline,
+  });
+  assert.deepEqual(result.picks.map((pick) => pick.id), ["valid"]);
+  assert.deepEqual(result.completeEntryIds, [entry.id]);
+  assert.deepEqual(result.tieBreakers, []);
+});
+
 test("the 54-game fixture has 48 player-pickable games", () => {
   const events = JSON.parse(
     readFileSync(
@@ -263,11 +287,15 @@ test("the 54-game fixture has 48 player-pickable games", () => {
   ).events;
   const games = events.map((event, index) => ({
     id: `g${index + 1}`,
+    teamAAbbr: "AAA",
+    teamBAbbr: "BBB",
     bowlName:
       event.competitions?.[0]?.notes?.[0]?.headline ||
       event.competitions?.[0]?.name ||
       event.name,
   }));
   assert.equal(games.length, 54);
+  // The seeder assigns distinct, resolved fixture teams. This test uses the
+  // fixture's bowl labels to verify that FCS games remain excluded.
   assert.equal(pickableGames(games).length, 48);
 });

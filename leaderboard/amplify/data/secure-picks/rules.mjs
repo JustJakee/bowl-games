@@ -1,3 +1,5 @@
+import { hasResolvedGameTeams, resolvedTiebreakerGame } from "../../../shared/gameEligibility.mjs";
+
 // Canonical app username comes from the player's stored, validated profile.
 export const buildAutomaticEntryName = (profile, season) => {
   const username = String(profile?.username || "").trim();
@@ -109,14 +111,24 @@ export const pickableGames = (games = []) =>
   games.filter(
     (game) =>
       game?.id &&
+      hasResolvedGameTeams(game) &&
       game?.bowlName?.trim() &&
       !game.bowlName.includes("FCS Championship"),
   );
+
+export const assertValidTiebreaker = (value, games) => {
+  if (value === null) return;
+  if (!Number.isInteger(value) || value < 0)
+    throw new Error("Tiebreaker must be a non-negative whole number.");
+  if (!resolvedTiebreakerGame(games))
+    throw new Error("The tiebreaker matchup is not available.");
+};
 
 export const hasGameStarted = (game, now) => timestamp(game?.kickoffAt) <= now;
 
 export const getFirstSeasonKickoff = (games = []) => {
   const kickoffs = games
+    .filter(hasResolvedGameTeams)
     .map((game) => timestamp(game?.kickoffAt))
     .filter(Number.isFinite);
   return kickoffs.length ? Math.min(...kickoffs) : NaN;
@@ -134,8 +146,10 @@ export const buildVisibleSeasonPicks = ({
   if (!owner) throw new Error("A signed-in player is required.");
   const firstKickoff = getFirstSeasonKickoff(games);
   const seasonStarted = Number.isFinite(firstKickoff) && now >= firstKickoff;
-  const gameById = new Map(games.map((game) => [game.id, game]));
+  const gameById = new Map(games.filter(hasResolvedGameTeams).map((game) => [game.id, game]));
   const requiredIds = pickableGames(games).map((game) => game.id);
+  const championship = resolvedTiebreakerGame(games);
+  const tiebreakerRequired = config?.tieBreakerRequired && championship;
   const picksByEntry = new Map();
   for (const pick of picks) {
     if (!pick?.entryId || !gameById.has(pick.gameId)) continue;
@@ -168,17 +182,12 @@ export const buildVisibleSeasonPicks = ({
       return (
         requiredIds.length > 0 &&
         requiredIds.every((id) => selections.has(id)) &&
-        (!config?.tieBreakerRequired ||
+        (!tiebreakerRequired ||
           entry.tieBreakerValue === 0 ||
           Number.isInteger(entry.tieBreakerValue))
       );
     })
     .map((entry) => entry.id);
-  const championship = games.find(
-    (game) =>
-      game.bowlName ===
-      "College Football Playoff National Championship Presented by AT&T",
-  );
   const revealTiebreakers = championship && hasGameStarted(championship, now);
   return {
     picks: picks
@@ -214,7 +223,7 @@ export const buildVisibleSeasonPicks = ({
       gameId,
       count: ids.size,
     })),
-    tieBreakers: activeEntries
+    tieBreakers: (championship ? activeEntries : [])
       .filter((entry) => entry.owner === owner || revealTiebreakers)
       .map((entry) => ({
         entryId: entry.id,

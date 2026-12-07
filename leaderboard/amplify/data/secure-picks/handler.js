@@ -7,6 +7,7 @@ import {
   assertCanCreateEntry,
   assertCanSavePick,
   assertSeasonOpenForPlayer,
+  assertValidTiebreaker,
   buildAutomaticEntryName,
   buildVisibleSeasonPicks,
   oneEntryId,
@@ -385,11 +386,7 @@ const updateEntry = async (event) => {
     changes.contactEmail = email;
   }
   if (args.tieBreakerValue !== undefined) {
-    if (
-      args.tieBreakerValue !== null &&
-      (!Number.isInteger(args.tieBreakerValue) || args.tieBreakerValue < 0)
-    )
-      throw new Error("Tiebreaker must be a non-negative whole number.");
+    assertValidTiebreaker(args.tieBreakerValue, games);
     changes.tieBreakerValue = args.tieBreakerValue;
   }
   if (args.userProfileId) {

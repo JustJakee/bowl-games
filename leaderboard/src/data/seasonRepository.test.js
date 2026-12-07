@@ -83,6 +83,19 @@ test("a failed later game page is an error, never a partial schedule", async () 
   );
 });
 
+test("unresolved matchups are absent from the season's player-facing games", async () => {
+  const seasonId = "bowl-2026";
+  __setSeasonRepositoryDataClientForTests({
+    models: { Game: { gamesBySeason: async () => ({ data: [
+      { id: "ready", seasonId, teamAAbbr: "AAA", teamBAbbr: "BBB" },
+      { id: "one-tbd", seasonId, teamAAbbr: " tBd ", teamBAbbr: "BBB" },
+      { id: "both-tbd", seasonId, teamAAbbr: "TBD", teamBAbbr: "TBD" },
+      { id: "missing", seasonId, teamAAbbr: "AAA" },
+    ] }) } },
+  });
+  assert.deepEqual((await listRawSeasonGames({ seasonId })).map((game) => game.id), ["ready"]);
+});
+
 test("Chicago grouping keeps midnight UTC fixtures on the correct local date", () => {
   assert.equal(formatPicksDateKey("2026-11-05T02:00:00Z"), "2026-11-04");
   assert.equal(formatPicksDateKey("2026-11-05T05:55:00Z"), "2026-11-04");

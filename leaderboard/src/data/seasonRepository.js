@@ -1,6 +1,7 @@
 // DATA — SEASONS — AMPLIFY DATA
 import { dataClient } from "../auth/amplifyConfig";
 import { mapStoredGamesToDisplayGames } from "../utils/formatGameData";
+import { hasResolvedGameTeams } from "../../shared/gameEligibility.mjs";
 
 let dataClientOverride = null;
 export const __setSeasonRepositoryDataClientForTests = (client) => {
@@ -108,7 +109,7 @@ export const listRawSeasonGames = async ({ seasonId }) => {
     if (!Array.isArray(result.data))
       throw new Error("Unable to load season games.");
     games.push(
-      ...result.data.filter((game) => game && game.seasonId === seasonId),
+      ...result.data.filter((game) => game?.seasonId === seasonId && hasResolvedGameTeams(game)),
     );
     nextToken = result.nextToken || undefined;
   } while (nextToken);
@@ -150,7 +151,7 @@ export const getGameById = async ({ gameId }) => {
   );
 
   throwIfGraphQLError(result, "Unable to load the requested game.");
-  return result.data || null;
+  return hasResolvedGameTeams(result.data) ? result.data : null;
 };
 
 export const getSeasonBySlug = async ({ slug = ACTIVE_SEASON_SLUG } = {}) => {

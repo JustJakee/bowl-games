@@ -1,9 +1,8 @@
 import { Typography, TextField } from "@mui/material";
 import VersusBadge from "./VersusBadge";
 import TeamPickOption from "./TeamPickOption";
-
-export const TIEBREAKER_BOWL_NAME =
-  "College Football Playoff National Championship Presented by AT&T";
+import { TIEBREAKER_BOWL_NAME } from "../../shared/gameEligibility.mjs";
+export { TIEBREAKER_BOWL_NAME } from "../../shared/gameEligibility.mjs";
 
 const PickMatchupCard = ({
   id,

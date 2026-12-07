@@ -23,6 +23,13 @@ test("Rules page presents the fixed entry fee and effective lock with timezone",
   assert.equal(formatRulesDeadline(null, []), "Deadline unavailable");
 });
 
+test("rules omit the tiebreaker when the matchup is not eligible", () => {
+  const markup = renderToStaticMarkup(<RulesContent
+    deadline="Deadline unavailable" summary={null} loading={false} tiebreakerRequired={false}
+  />);
+  assert.doesNotMatch(markup, /tiebreaker/i);
+});
+
 test("unconfigured payouts show no awarded zero-dollar amounts", () => {
   const markup = renderToStaticMarkup(<RulesContent
     deadline="Deadline unavailable"
