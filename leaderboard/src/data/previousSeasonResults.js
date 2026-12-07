@@ -1,11 +1,11 @@
 import { dataClient } from "../auth/amplifyConfig";
-import { TIEBREAKER_BOWL_NAME } from "../constants/PickMatchupCard";
+import { resolvedTiebreakerGame } from "../../shared/gameEligibility.mjs";
 import { mapStoredGamesToDisplayGames } from "../utils/formatGameData";
 import { scoreEntries } from "../utils/leaderboardScoring";
 import { choosePreviousSeason } from "../utils/previousSeason";
 import { loadSeasonLeaderboardData } from "./leaderboardRepository";
 import { legacyPreviousSeasonResults } from "./historicalResults";
-import { listRawSeasonGames } from "./seasonRepository";
+import { getSeasonConfig, listRawSeasonGames } from "./seasonRepository";
 
 export const loadPreviousSeasonResults = async (currentSeason) => {
   if (!currentSeason?.year) return null;
@@ -27,14 +27,15 @@ export const loadPreviousSeasonResults = async (currentSeason) => {
   const legacy = legacyPreviousSeasonResults(currentSeason);
   if (legacy && (!season || season.year < legacy.season.year)) return legacy;
   if (!season) return null;
-  const [rawGames, leaderboard] = await Promise.all([
+  const [rawGames, leaderboard, seasonConfig] = await Promise.all([
     listRawSeasonGames({ seasonId: season.id }),
     loadSeasonLeaderboardData({ seasonId: season.id }),
+    getSeasonConfig({ seasonId: season.id }),
   ]);
   const games = mapStoredGamesToDisplayGames(rawGames).filter(
     (game) => !game.bowl.includes("FCS Championship"),
   );
-  const winners = scoreEntries({ ...leaderboard, games })
+  const winners = scoreEntries({ ...leaderboard, games, seasonConfig })
     .slice(0, 4)
     .map((row) => ({
       place: row.rank,
@@ -44,11 +45,10 @@ export const loadPreviousSeasonResults = async (currentSeason) => {
         ? row.tieBreakerDistance
         : null,
     }));
-  const tiebreakerGame = rawGames.find(
-    (game) => game.bowlName === TIEBREAKER_BOWL_NAME && game.status === "final",
-  );
-  const scores = [tiebreakerGame?.teamAScore, tiebreakerGame?.teamBScore];
-  const tiebreakerTotal = scores.every(
+  const tiebreakerGame = resolvedTiebreakerGame(rawGames, seasonConfig);
+  const scores = tiebreakerGame?.status === "final"
+    ? [tiebreakerGame.teamAScore, tiebreakerGame.teamBScore] : [];
+  const tiebreakerTotal = scores.length === 2 && scores.every(
     (value) =>
       value !== null && value !== undefined && Number.isFinite(Number(value)),
   )

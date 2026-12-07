@@ -1,4 +1,4 @@
-import { hasResolvedGameTeams, resolvedTiebreakerGame } from "../../../shared/gameEligibility.mjs";
+import { hasResolvedGameTeams, readScoringConfig, resolvedTiebreakerGame } from "../../../shared/gameEligibility.mjs";
 
 // Canonical app username comes from the player's stored, validated profile.
 export const buildAutomaticEntryName = (profile, season) => {
@@ -116,13 +116,34 @@ export const pickableGames = (games = []) =>
       !game.bowlName.includes("FCS Championship"),
   );
 
-export const assertValidTiebreaker = (value, games) => {
+export const assertValidTiebreaker = (value, games, config) => {
   if (value === null) return;
   if (!Number.isInteger(value) || value < 0)
     throw new Error("Tiebreaker must be a non-negative whole number.");
-  if (!resolvedTiebreakerGame(games))
+  if (!resolvedTiebreakerGame(games, config))
     throw new Error("The tiebreaker matchup is not available.");
 };
+
+export function buildTiebreakerSettings({ identity, season, config, games, gameId, entries, now }) {
+  if (!identity?.sub || !identity.groups?.includes("admin"))
+    throw new Error("An admin account is required.");
+  if (!season?.isActive || season.status !== "draft" || config?.seasonId !== season.id)
+    throw new Error("The active season must be in draft.");
+  if (now >= getEffectivePickDeadline({ config, games }))
+    throw new Error("The pick deadline has passed.");
+  const selected = gameId ? pickableGames(games).find((game) =>
+    game.id === gameId && game.seasonId === season.id && game.status === "scheduled" &&
+    timestamp(game.kickoffAt) > now) : null;
+  if (gameId && !selected) throw new Error("Choose a scheduled game with two confirmed teams.");
+  const before = resolvedTiebreakerGame(games, config)?.id ?? null;
+  const after = selected?.id ?? null;
+  if (before !== after && entries.some((entry) => !entry.isDeleted && entry.tieBreakerValue != null))
+    throw new Error("Tiebreaker values are already saved. This game cannot be changed.");
+  return {
+    tieBreakerRequired: Boolean(selected),
+    scoringConfigJson: JSON.stringify({ ...readScoringConfig(config.scoringConfigJson), tiebreakerGameId: after }),
+  };
+}
 
 export const hasGameStarted = (game, now) => timestamp(game?.kickoffAt) <= now;
 
@@ -148,7 +169,7 @@ export const buildVisibleSeasonPicks = ({
   const seasonStarted = Number.isFinite(firstKickoff) && now >= firstKickoff;
   const gameById = new Map(games.filter(hasResolvedGameTeams).map((game) => [game.id, game]));
   const requiredIds = pickableGames(games).map((game) => game.id);
-  const championship = resolvedTiebreakerGame(games);
+  const championship = resolvedTiebreakerGame(games, config);
   const tiebreakerRequired = config?.tieBreakerRequired && championship;
   const picksByEntry = new Map();
   for (const pick of picks) {

@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
-import { TIEBREAKER_BOWL_NAME } from "../constants/PickMatchupCard";
+import { resolvedTiebreakerGame } from "../../shared/gameEligibility.mjs";
 import { useScoreboard } from "../context/NCAAFDataContext";
 import { usePickWindowLocked } from "../hooks/usePickWindowLocked";
 import { getEffectivePickLockAt } from "../utils/pickWindow";
@@ -138,11 +138,8 @@ export const AppDataProvider = ({ children }) => {
   );
   const requiredGameIdsKey = requiredGameIds.join("|");
   const tieBreakerGame = useMemo(
-    () =>
-      (scoreboardGames || []).find(
-        (game) => String(game?.bowl || "").trim() === TIEBREAKER_BOWL_NAME,
-      ) || null,
-    [scoreboardGames],
+    () => resolvedTiebreakerGame(scoreboardGames || [], seasonConfig),
+    [scoreboardGames, seasonConfig],
   );
   const tieBreakerGameId = tieBreakerGame?.id || "";
   const tieBreakerRequired = Boolean(seasonConfig?.tieBreakerRequired && tieBreakerGameId);

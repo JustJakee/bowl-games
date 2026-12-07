@@ -454,6 +454,12 @@ const schema = a
       .returns(a.ref("VisibleSeasonPicks"))
       .authorization((allow) => [allow.group("player")])
       .handler(a.handler.function(securePicks)),
+    setSeasonTiebreaker: a
+      .mutation()
+      .arguments({ seasonId: a.id().required(), gameId: a.id() })
+      .returns(a.boolean())
+      .authorization((allow) => [allow.group("admin")])
+      .handler(a.handler.function(securePicks)),
     PrizePoolSummary: a.customType({
       seasonId: a.id().required(),
       confirmedPaidEntryCount: a.integer().required(),

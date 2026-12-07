@@ -75,6 +75,7 @@ const argsByField = {
     selectedTeam: "AAA",
   },
   visibleSeasonPicks: { seasonId: "season" },
+  setSeasonTiebreaker: { seasonId: "season", gameId: "game-one" },
 };
 
 // Preflight supplies a template per operation, resolved from the synthesized
@@ -289,6 +290,13 @@ beforeEach(() => {
     Season: { get: read("Season.get", () => season) },
     SeasonConfig: {
       seasonConfigBySeasonId: read("SeasonConfig.index", () => [config]),
+      update: async (input, options) => {
+        assert.equal(options.authMode, "iam");
+        assert.equal(input.id, config.id);
+        writes.push({ model: "SeasonConfig", input });
+        Object.assign(config, input);
+        return { data: config };
+      },
     },
     Game: { gamesBySeason: read("Game.index", () => games) },
     UserProfile: {
@@ -298,6 +306,8 @@ beforeEach(() => {
       ),
     },
     Entry: {
+      entriesBySeasonAndEntryNameKey: read("Entry.seasonIndex", ({ seasonId }) =>
+        entries.filter((entry) => entry.seasonId === seasonId)),
       get: read("Entry.get", ({ id }) =>
         entries.find((entry) => entry.id === id),
       ),
@@ -356,6 +366,18 @@ test("a TBD championship cannot receive a tiebreaker value", async () => {
   games[1].teamAAbbr = "TBD";
   await assert.rejects(handler(event("updateSeasonEntry")), /tiebreaker matchup is not available/);
   assert.deepEqual(writes, []);
+});
+
+test("setSeasonTiebreaker dispatches only for an admin with a draft season", async () => {
+  const admin = { sub: "admin-one", groups: ["admin"] };
+  const args = argsByField.setSeasonTiebreaker;
+  await assert.rejects(handler(event("setSeasonTiebreaker", args)), /admin/);
+  await assert.rejects(handler(event("setSeasonTiebreaker", args, admin)), /draft/);
+  season.status = "draft";
+  await assert.rejects(handler(event("setSeasonTiebreaker", args, admin)), /already saved/);
+  entries = entries.map((entry) => ({ ...entry, tieBreakerValue: null }));
+  assert.equal(await handler(event("setSeasonTiebreaker", args, admin)), true);
+  assert.deepEqual(JSON.parse(config.scoringConfigJson), { tiebreakerGameId: "game-one" });
 });
 
 test("saveSeasonPick dispatches create/update/deselection with persisted owner and deterministic ID", async () => {
@@ -787,7 +809,7 @@ for (const field of Object.keys(argsByField)) {
   test(`${field} rejects an anonymous generated request without writes`, async () => {
     await assert.rejects(
       handler(event(field, argsByField[field], null)),
-      /signed-in player/,
+      field === "setSeasonTiebreaker" ? /admin account/ : /signed-in player/,
     );
     assert.equal(writes.length, 0);
   });

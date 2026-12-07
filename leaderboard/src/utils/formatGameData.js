@@ -1,10 +1,12 @@
 // API — SCOREBOARD — ESPN
 // Normalize live ESPN events and stored Amplify games into the shared display-game shape.
 import { fetchNcaafScoreboard } from "../api/espn";
-
-const getNetwork = (comp) =>
-  comp?.broadcasts?.[0]?.shortName || comp?.broadcasts?.[0]?.names?.[0] || "";
-const getBowlName = (comp) => comp?.notes?.[0]?.headline || comp?.name || "";
+import {
+  espnBowlName as getBowlName,
+  espnNetwork as getNetwork,
+  espnCompetitor,
+  espnLocation,
+} from "../../shared/espnGames.mjs";
 const fmtKickoff = (iso) => {
   if (!iso) return "";
   const d = new Date(iso);
@@ -32,10 +34,9 @@ const formatGame = (event) => {
     comp?.status?.type?.shortDetail || event?.status?.type?.shortDetail || "";
   const startIso = comp?.date || event?.date || "";
   const venue = comp?.venue || {};
-  const venueAddress = venue?.address || {};
   const competitors = comp?.competitors || [];
-  const away = competitors.find((c) => c.homeAway === "away") || {};
-  const home = competitors.find((c) => c.homeAway === "home") || {};
+  const away = espnCompetitor(comp, "away") || {};
+  const home = espnCompetitor(comp, "home") || {};
 
   const mkTeam = (side) => ({
     id: side?.team?.id,
@@ -54,11 +55,6 @@ const formatGame = (event) => {
   const winningCompetitor = competitors.find((side) => side?.winner === true);
 
   const kickoffText = fmtKickoff(startIso);
-  const locationParts = [
-    venue?.fullName,
-    venueAddress?.city,
-    venueAddress?.state,
-  ].filter(Boolean);
 
   return {
     id: event?.id,
@@ -72,7 +68,7 @@ const formatGame = (event) => {
     startTimeText: kickoffText,
     home: mkTeam(home),
     away: mkTeam(away),
-    location: locationParts.join(" | "),
+    location: espnLocation(venue),
     venueName: venue?.fullName ?? "",
     winnerTeam: winningCompetitor?.team?.abbreviation ?? "",
   };

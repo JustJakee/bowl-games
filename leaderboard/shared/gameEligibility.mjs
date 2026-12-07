@@ -12,6 +12,30 @@ export const hasResolvedGameTeams = (game) => {
   return Boolean(away && home && away !== home);
 };
 
-export const resolvedTiebreakerGame = (games = []) =>
-  games.find((game) => game?.bowlName?.trim() === TIEBREAKER_BOWL_NAME &&
-    hasResolvedGameTeams(game));
+export function readScoringConfig(value) {
+  if (value == null || value === "") return {};
+  const parsed = typeof value === "string" ? JSON.parse(value) : value;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed))
+    throw new Error("Season scoring configuration must be an object.");
+  return parsed;
+}
+
+export function resolvedTiebreakerGame(games = [], config) {
+  if (config?.tieBreakerRequired === false) return undefined;
+  let scoring;
+  try {
+    scoring = readScoringConfig(config?.scoringConfigJson);
+  } catch {
+    return undefined;
+  }
+  return games.find((game) => {
+    if (!game) return false;
+    const raw = game.away && game.home
+      ? { teamAAbbr: game.away.abbr, teamBAbbr: game.home.abbr }
+      : game;
+    if (!hasResolvedGameTeams(raw)) return false;
+    return Object.hasOwn(scoring, "tiebreakerGameId")
+      ? Boolean(scoring.tiebreakerGameId) && game.id === scoring.tiebreakerGameId
+      : (game.bowlName || game.bowl)?.trim() === TIEBREAKER_BOWL_NAME;
+  });
+}

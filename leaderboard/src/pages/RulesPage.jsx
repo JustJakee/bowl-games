@@ -15,7 +15,7 @@ const RuleSection = ({ title, children }) => (
   </Panel>
 );
 
-export const RulesContent = ({ deadline, summary, loading, tiebreakerRequired = true }) => {
+export const RulesContent = ({ deadline, summary, loading, tiebreakerRequired = true, tiebreakerName }) => {
   let payouts = null;
   try {
     const tiers = parsePayoutTiers(summary?.payoutConfigJson);
@@ -59,6 +59,7 @@ export const RulesContent = ({ deadline, summary, loading, tiebreakerRequired = 
 
       {tiebreakerRequired ? <RuleSection title="Tiebreaker">
         <Typography>A valid tiebreaker selection is required to complete your pick set.</Typography>
+        {tiebreakerName ? <Typography>Predict the combined final score of the {tiebreakerName}.</Typography> : null}
         <Typography color="text.secondary" variant="body2" sx={{ mt: 1 }}>Exact tiebreaker rules: If players finish with the same number of correct picks, the tiebreaker determines the winner.</Typography>
       </RuleSection> : null}
 
@@ -86,8 +87,10 @@ const RulesPage = () => {
   const { seasonConfig, rawGames } = useScoreboard();
   const { summary, loading } = usePrizeSummary();
   const deadline = formatRulesDeadline(seasonConfig?.picksLockAt, rawGames);
-  const tiebreakerRequired = Boolean(seasonConfig?.tieBreakerRequired && resolvedTiebreakerGame(rawGames));
-  return <RulesContent deadline={deadline} summary={summary} loading={loading} tiebreakerRequired={tiebreakerRequired} />;
+  const tiebreaker = resolvedTiebreakerGame(rawGames, seasonConfig);
+  return <RulesContent deadline={deadline} summary={summary} loading={loading}
+    tiebreakerRequired={Boolean(seasonConfig?.tieBreakerRequired && tiebreaker)}
+    tiebreakerName={tiebreaker?.bowlName} />;
 };
 
 export default RulesPage;

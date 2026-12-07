@@ -1,4 +1,5 @@
 // API — SCOREBOARD — ESPN
+import { ESPN_SCOREBOARD_URL } from "../../shared/espnGames.mjs";
 const USE_MOCK_ESPN_DATA = import.meta.env?.VITE_USE_MOCK_ESPN_DATA === "true";
 const ESPN_FBS_STANDINGS_URL =
   "https://site.api.espn.com/apis/v2/sports/football/college-football/standings?group=80&seasontype=2&type=0&level=1";
@@ -12,9 +13,7 @@ export async function fetchNcaafScoreboard(params = {}) {
     return mockModule.default;
   }
 
-  const base =
-    "https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?seasontype=3";
-  const url = new URL(base);
+  const url = new URL(ESPN_SCOREBOARD_URL);
 
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") {

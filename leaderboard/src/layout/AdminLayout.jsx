@@ -60,6 +60,7 @@ const AdminLayout = () => {
     },
     { to: "/admin/entries", label: "Entries", icon: <ListAltRoundedIcon /> },
     { to: "/admin/payouts", label: "Payouts", icon: <EmojiEventsRoundedIcon /> },
+    { to: "/admin/tiebreaker", label: "Tiebreaker", icon: <SportsFootballRoundedIcon /> },
     ...(testSeason
       ? [
           {

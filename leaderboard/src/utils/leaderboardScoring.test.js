@@ -9,16 +9,16 @@ const games = [
     bowl: "First Bowl",
     winnerTeam: "AAA",
     isFinal: true,
-    home: { score: 21 },
-    away: { score: 14 },
+    home: { score: 21, abbr: "AAA" },
+    away: { score: 14, abbr: "CCC" },
   },
   {
     id: "game-2",
     bowl: TIEBREAKER_BOWL_NAME,
     winnerTeam: "BBB",
     isFinal: true,
-    home: { score: 28 },
-    away: { score: 24 },
+    home: { score: 28, abbr: "BBB" },
+    away: { score: 24, abbr: "DDD" },
   },
 ];
 
@@ -83,6 +83,13 @@ test("leaderboard excludes entries without a complete submitted pick set", () =>
     rows.map((row) => [row.entryId, row.username, row.points, row.record]),
     [["entry-complete", "Complete Player", 2, "2-0"]],
   );
+});
+
+test("a configured bowl total overrides the default championship in standings", () => {
+  const entries = [{ id: "a", tieBreakerValue: 35 }, { id: "b", tieBreakerValue: 52 }];
+  const result = scoreEntries({ games, entries, completeEntryIds: ["a", "b"],
+    seasonConfig: { tieBreakerRequired: true, scoringConfigJson: '{"tiebreakerGameId":"game-1"}' } });
+  assert.deepEqual(result.map(({ id, tieBreakerDistance }) => [id, tieBreakerDistance]), [["a", 0], ["b", 17]]);
 });
 
 test("leaderboard uses the public profile username without requiring an entry owner", () => {

@@ -1,3 +1,5 @@
+import { resolvedTiebreakerGame } from "../../shared/gameEligibility.mjs";
+
 // BUSINESS RULE — LEADERBOARD — SCORING
 const buildGameWinnerLookup = (games = []) =>
   (games || []).reduce((accumulator, game) => {
@@ -52,18 +54,15 @@ export const scoreEntries = ({
   games = [],
   usernamesByOwner = {},
   completeEntryIds,
+  seasonConfig,
 }) => {
-  // BUSINESS RULE — TIEBREAKER — NATIONAL CHAMPIONSHIP
-  // Equal point totals rank by the smallest distance from the championship's final combined score.
   const winnersByGameId = buildGameWinnerLookup(games);
   const finalGameIds = Object.keys(winnersByGameId);
   const requiredGameIds = games.map((game) => game?.id).filter(Boolean);
-  const championshipGame = games.find(
-    (game) => String(game?.bowl || "").trim() === TIEBREAKER_BOWL_NAME,
-  );
-  const tieBreakerRequired = Boolean(championshipGame?.id);
-  const championshipTotal = championshipGame
-    ? winnersByGameId[championshipGame.id]?.gameTotal
+  const tiebreaker = resolvedTiebreakerGame(games, seasonConfig);
+  const tieBreakerRequired = Boolean(tiebreaker?.id);
+  const tiebreakerTotal = tiebreaker
+    ? winnersByGameId[tiebreaker.id]?.gameTotal
     : null;
   const picksByEntryId = picks.reduce((accumulator, pick) => {
     if (!pick?.entryId) {
@@ -98,8 +97,8 @@ export const scoreEntries = ({
       }, 0);
       const tieBreakerGuess = Number(entry?.tieBreakerValue);
       const tieBreakerDistance =
-        Number.isFinite(tieBreakerGuess) && Number.isFinite(championshipTotal)
-          ? Math.abs(tieBreakerGuess - championshipTotal)
+        entry?.tieBreakerValue != null && Number.isFinite(tieBreakerGuess) && Number.isFinite(tiebreakerTotal)
+          ? Math.abs(tieBreakerGuess - tiebreakerTotal)
           : Number.POSITIVE_INFINITY;
 
       return {
@@ -128,4 +127,3 @@ export const scoreEntries = ({
       rank: index + 1,
     }));
 };
-import { TIEBREAKER_BOWL_NAME } from "../constants/PickMatchupCard";

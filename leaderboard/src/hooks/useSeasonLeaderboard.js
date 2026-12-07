@@ -6,7 +6,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { useAuth } from "../auth/AuthContext.jsx";
@@ -46,13 +45,11 @@ export const selectScopedLeaderboardState = (state, scope, owner) =>
   state.scope === scope && owner ? state : emptyState;
 
 export const LeaderboardProvider = ({ children }) => {
-  const { allGames, rawGames, season } = useScoreboard();
+  const { allGames, rawGames, season, seasonConfig } = useScoreboard();
   const { pathname, navigationKey, fastTick, canRefresh } = useRefreshClock();
   const routeUsesLeaderboard = pathname === "/leaderboard" ||
     (pathname === "/dashboard" &&
       canShowDashboardLeaderboard(getFirstKickoffTime(rawGames), Date.now()));
-  const allGamesRef = useRef(allGames);
-  allGamesRef.current = allGames;
   const { isAuthenticated, user } = useAuth();
   const owner = isAuthenticated ? user?.userId || "" : "";
   const scope = `${owner}:${season?.id || ""}`;
@@ -92,13 +89,6 @@ export const LeaderboardProvider = ({ children }) => {
           error: "",
           errorIsConnectivity: false,
           result,
-          rows: scoreEntries({
-            entries: result.entries,
-            picks: result.picks,
-            games: allGamesRef.current,
-            completeEntryIds: result.completeEntryIds,
-            usernamesByOwner: result.usernamesByOwner,
-          }),
           ready: true,
           seasonId: requestedSeasonId,
           scope,
@@ -133,11 +123,12 @@ export const LeaderboardProvider = ({ children }) => {
         entries: result.entries,
         picks: result.picks,
         games: allGames,
+        seasonConfig,
         completeEntryIds: result.completeEntryIds,
         usernamesByOwner: result.usernamesByOwner,
       }),
     };
-  }, [allGames, owner, scope, state]);
+  }, [allGames, seasonConfig, owner, scope, state]);
   const value = useMemo(
     () => ({ ...safeState, reload, activate }),
     [safeState, reload, activate],

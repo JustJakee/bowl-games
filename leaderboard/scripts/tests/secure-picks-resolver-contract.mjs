@@ -37,6 +37,9 @@ const operations = {
     arguments: { entryId: "ID!", gameId: "ID!", selectedTeam: "String!" },
   },
   visibleSeasonPicks: { type: "Query", arguments: { seasonId: "ID!" } },
+  setSeasonTiebreaker: {
+    type: "Mutation", arguments: { seasonId: "ID!", gameId: "ID" }, group: "admin",
+  },
 };
 
 export const verifySecurePicksResolverContract = async (
@@ -270,6 +273,7 @@ export const verifySecurePicksResolverContract = async (
     "Verified generated Entry.owner owner/admin field authorization and model-mutation redaction.",
   );
   for (const [name, expected] of Object.entries(operations)) {
+    const group = expected.group || "player";
     const { field, type } = customFields.find(
       ({ field }) => field.name.value === name,
     );
@@ -291,8 +295,8 @@ export const verifySecurePicksResolverContract = async (
           ),
         ),
       ),
-      [{ allow: "groups", groups: ["player"] }],
-      `${name} must retain player-only AppSync authorization`,
+      [{ allow: "groups", groups: [group] }],
+      `${name} must retain ${group}-only AppSync authorization`,
     );
     const functionName = valueFromASTUntyped(
       field.directives
@@ -337,7 +341,7 @@ export const verifySecurePicksResolverContract = async (
     );
     assert(staticRoles, `Missing ${name} static group authorization`);
     assert.deepEqual(JSON.parse(staticRoles[1]), [
-      { claim: "cognito:groups", entity: "player" },
+      { claim: "cognito:groups", entity: group },
     ]);
     assert.match(authTemplate, /\$util\.unauthorized\(\)/);
     const payload = requestTemplate(invoke.Properties);
@@ -353,7 +357,7 @@ export const verifySecurePicksResolverContract = async (
     assert.doesNotMatch(payload, /"(?:info|action)"\s*:/);
     payloads[name] = payload;
     console.log(
-      `Verified synthesized ${expected.type}.${name}: player group, arguments, flat Lambda payload.`,
+      `Verified synthesized ${expected.type}.${name}: ${group} group, arguments, flat Lambda payload.`,
     );
   }
   const replay = spawnSync(

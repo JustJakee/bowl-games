@@ -9,6 +9,7 @@ import {
   assertSeasonOpenForPlayer,
   assertValidTiebreaker,
   buildAutomaticEntryName,
+  buildTiebreakerSettings,
   buildVisibleSeasonPicks,
   oneEntryId,
 } from "./rules.mjs";
@@ -67,6 +68,7 @@ const getConfig = async (seasonId) => {
             "picksLockAt",
             "tieBreakerRequired",
             "maxEntriesPerUser",
+            "scoringConfigJson",
           ],
         },
       ),
@@ -386,7 +388,7 @@ const updateEntry = async (event) => {
     changes.contactEmail = email;
   }
   if (args.tieBreakerValue !== undefined) {
-    assertValidTiebreaker(args.tieBreakerValue, games);
+    assertValidTiebreaker(args.tieBreakerValue, games, config);
     changes.tieBreakerValue = args.tieBreakerValue;
   }
   if (args.userProfileId) {
@@ -605,11 +607,39 @@ const visiblePicks = async (event) => {
   });
 };
 
+const setTiebreaker = async (event) => {
+  if (!event.identity?.sub || !event.identity.groups?.includes("admin"))
+    throw new Error("An admin account is required.");
+  const { seasonId, gameId } = event.arguments || {};
+  const { season, config, games } = await getSeasonBundle(seasonId);
+  const entries = await allPages(
+    (nextToken) => client.models.Entry.entriesBySeasonAndEntryNameKey(
+      { seasonId },
+      { authMode, nextToken, limit: 100, selectionSet: ["id", "isDeleted", "tieBreakerValue"] },
+    ),
+    "Load entries for tiebreaker configuration",
+  );
+  const changes = buildTiebreakerSettings({
+    identity: event.identity, season, config, games, gameId, entries, now: Date.now(),
+  });
+  const latestSeason = await getSeason(seasonId);
+  if (latestSeason?.status !== "draft" || !latestSeason.isActive)
+    throw new Error("The active season must be in draft.");
+  const result = checked(await client.models.SeasonConfig.update(
+    { id: config.id, ...changes },
+    { authMode, selectionSet: ["id", "tieBreakerRequired"] },
+  ), "Save tiebreaker settings");
+  if (result?.id !== config.id || result.tieBreakerRequired !== changes.tieBreakerRequired)
+    throw new Error("The tiebreaker update could not be confirmed.");
+  return true;
+};
+
 export const handler = async (event) => {
   // Amplify's @function resolver sends the GraphQL field at the top level.
   if (event.fieldName === "saveSeasonPick") return savePick(event);
   if (event.fieldName === "visibleSeasonPicks") return visiblePicks(event);
   if (event.fieldName === "createSeasonEntry") return createEntry(event);
   if (event.fieldName === "updateSeasonEntry") return updateEntry(event);
+  if (event.fieldName === "setSeasonTiebreaker") return setTiebreaker(event);
   throw new Error("Unsupported pick operation.");
 };

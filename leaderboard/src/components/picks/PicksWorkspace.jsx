@@ -38,7 +38,6 @@ import { alpha, useTheme } from "@mui/material/styles";
 import { useAppData } from "../../app/AppDataContext.jsx";
 import { useAuth } from "../../auth/AuthContext.jsx";
 import { useUserProfile } from "../../auth/UserProfileContext.jsx";
-import { TIEBREAKER_BOWL_NAME } from "../../constants/PickMatchupCard";
 import Panel from "../common/Panel";
 import TeamLogo from "../common/TeamLogo";
 import { useScoreboard } from "../../context/NCAAFDataContext.jsx";
@@ -117,7 +116,7 @@ const normalizeColor = (value) => {
   return value.startsWith("#") ? value : `#${value}`;
 };
 
-const buildPicksGames = (games = []) =>
+const buildPicksGames = (games = [], tiebreakerGameId) =>
   (games || [])
     .map((game, index) => {
       const awayIdentity = getTeamIdentity(
@@ -149,8 +148,7 @@ const buildPicksGames = (games = []) =>
         state: game?.state || "pre",
         isFinal: Boolean(game?.isFinal),
         winnerTeam: game?.winnerTeam || "",
-        isTieBreakerGame:
-          String(game?.bowl || "").trim() === TIEBREAKER_BOWL_NAME,
+        isTieBreakerGame: Boolean(tiebreakerGameId && game?.id === tiebreakerGameId),
         away: {
           id: game?.away?.id || `${game?.id}-away`,
           abbr: game?.away?.abbr || "AWAY",
@@ -530,7 +528,10 @@ const PicksWorkspace = () => {
     message: "",
   });
 
-  const games = useMemo(() => buildPicksGames(allGames || []), [allGames]);
+  const games = useMemo(
+    () => buildPicksGames(allGames || [], tieBreakerGameId),
+    [allGames, tieBreakerGameId],
+  );
   const groupedGames = useMemo(() => buildGroups(games), [games]);
   const tieBreakerGame = useMemo(
     () => games.find((game) => game.id === tieBreakerGameId) || null,

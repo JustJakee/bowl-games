@@ -5,6 +5,7 @@ import {
   assertCanCreateEntry,
   assertCanSavePick,
   buildVisibleSeasonPicks,
+  buildTiebreakerSettings,
   getEffectivePickDeadline,
   hasGameStarted,
   oneEntryId,
@@ -277,6 +278,21 @@ test("TBD matchups do not lock the contest, accept picks, or require a tiebreake
   assert.deepEqual(result.picks.map((pick) => pick.id), ["valid"]);
   assert.deepEqual(result.completeEntryIds, [entry.id]);
   assert.deepEqual(result.tieBreakers, []);
+});
+
+test("admin can assign a confirmed bowl during draft without replacing saved guesses", () => {
+  const draft = { ...season, status: "draft" };
+  const settings = { identity: { sub: "admin-a", groups: ["admin"] }, season: draft,
+    config: { ...config, scoringConfigJson: '{"points":1}' },
+    games: [game, { ...championship, teamAAbbr: "TBD" }], gameId: game.id,
+    entries: [], now: deadline - 1 };
+  assert.deepEqual(buildTiebreakerSettings(settings), {
+    tieBreakerRequired: true, scoringConfigJson: '{"points":1,"tiebreakerGameId":"g1"}',
+  });
+  assert.throws(() => buildTiebreakerSettings({ ...settings, gameId: championship.id }), /confirmed teams/);
+  assert.throws(() => buildTiebreakerSettings({ ...settings, season }), /in draft/);
+  assert.throws(() => buildTiebreakerSettings({ ...settings, identity: input.identity }), /admin/);
+  assert.throws(() => buildTiebreakerSettings({ ...settings, entries: [entry] }), /already saved/);
 });
 
 test("the 54-game fixture has 48 player-pickable games", () => {
