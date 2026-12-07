@@ -46,7 +46,6 @@ lambda.addToRolePolicy(new PolicyStatement({
   },
 }));
 lambda.configureAsyncInvoke({ retryAttempts: 0, maxEventAge: Duration.minutes(2) });
-sync.resources.cfnResources.cfnFunction.reservedConcurrentExecutions = 1;
 if (enableEspnSync) {
   new Schedule(Stack.of(lambda), "Bowl2026ScoreRefresh", {
     schedule: ScheduleExpression.rate(Duration.minutes(2)),
