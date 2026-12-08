@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sendSupportRequest, SUPPORT_CATEGORIES } from "./contactSupport.js";
+import { sendSupportRequest, SUPPORT_CATEGORIES, SUPPORT_EMAIL, SupportDeliveryError } from "./contactSupport.js";
 
 const request = {
   category: SUPPORT_CATEGORIES[0],
@@ -15,7 +15,7 @@ test("sends only support fields with category-specific branding", async () => {
     sent = { url, options };
     return { ok: true, json: async () => ({ success: "true" }) };
   });
-  assert.equal(sent.url, "https://formsubmit.co/ajax/twojakesdigital@gmail.com");
+  assert.equal(sent.url, `https://formsubmit.co/ajax/${SUPPORT_EMAIL}`);
   assert.equal(sent.options.method, "POST");
   assert.deepEqual(JSON.parse(sent.options.body), {
     category: "Report an Issue",
@@ -44,17 +44,21 @@ test("rejects invalid input before sending", async () => {
   await assert.rejects(sendSupportRequest({ ...request, category: "Other" }, fetcher), /support category/);
 });
 
-test("treats FormSubmit failure responses as errors", async () => {
+test("distinguishes provider and network failures from field validation", async () => {
   await assert.rejects(
     sendSupportRequest(request, async () => ({ ok: true, json: async () => ({ success: "false" }) })),
-    /could not be sent/,
+    SupportDeliveryError,
   );
   await assert.rejects(
     sendSupportRequest(request, async () => ({ ok: false, json: async () => ({ success: "true" }) })),
-    /could not be sent/,
+    SupportDeliveryError,
   );
   await assert.rejects(
     sendSupportRequest(request, async () => { throw new TypeError("Failed to fetch"); }),
-    /could not be sent/,
+    SupportDeliveryError,
+  );
+  await assert.rejects(
+    sendSupportRequest(request, async () => ({ ok: false, json: async () => { throw new SyntaxError("Web server is down"); } })),
+    SupportDeliveryError,
   );
 });

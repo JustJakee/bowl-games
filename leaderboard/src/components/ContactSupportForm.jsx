@@ -1,29 +1,29 @@
 import { useState } from "react";
-import { Alert, Button, CircularProgress, MenuItem, Stack, TextField, Typography } from "@mui/material";
-import { sendSupportRequest, SUPPORT_CATEGORIES } from "./contactSupport";
+import { Alert, Button, CircularProgress, Link, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { sendSupportRequest, SUPPORT_CATEGORIES, SUPPORT_EMAIL, SupportDeliveryError } from "./contactSupport";
 
 export default function ContactSupportForm({ initialEmail = "", username = "" }) {
   const [category, setCategory] = useState(SUPPORT_CATEGORIES[0]);
   const [email, setEmail] = useState(initialEmail);
   const [message, setMessage] = useState("");
   const [status, setStatus] = useState("idle");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(null);
   const clearStatus = () => {
     setStatus("idle");
-    setError("");
+    setError(null);
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
     if (status === "sending") return;
     setStatus("sending");
-    setError("");
+    setError(null);
     try {
       await sendSupportRequest({ category, email, message, username });
       setMessage("");
       setStatus("success");
     } catch (submitError) {
-      setError(submitError?.message || "Your request could not be sent. Please try again.");
+      setError(submitError);
       setStatus("error");
     }
   };
@@ -56,7 +56,14 @@ export default function ContactSupportForm({ initialEmail = "", username = "" })
         </Button>
       </Stack>
       {status === "success" ? <Alert severity="success" role="status">Your support request was submitted.</Alert> : null}
-      {status === "error" ? <Alert severity="error" role="alert">{error}</Alert> : null}
+      {status === "error" ? (
+        <Alert severity="error" role="alert">
+          {error?.message || "Your request could not be sent. Please try again."}
+          {error instanceof SupportDeliveryError ? (
+            <div><Link href={`mailto:${SUPPORT_EMAIL}`}>Email {SUPPORT_EMAIL}</Link></div>
+          ) : null}
+        </Alert>
+      ) : null}
     </Stack>
   );
 }

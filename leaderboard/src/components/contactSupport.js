@@ -4,8 +4,14 @@ export const SUPPORT_CATEGORIES = [
   "Suggest an Improvement",
 ];
 
-const SUPPORT_ENDPOINT = "https://formsubmit.co/ajax/twojakesdigital@gmail.com";
-const SEND_ERROR = "Your request could not be sent. Please try again.";
+export const SUPPORT_EMAIL = "twojakesdigital@gmail.com";
+const SUPPORT_ENDPOINT = `https://formsubmit.co/ajax/${SUPPORT_EMAIL}`;
+
+export class SupportDeliveryError extends Error {
+  constructor() {
+    super("We couldn’t confirm delivery. Your message is still here to copy.");
+  }
+}
 
 export async function sendSupportRequest({ category, email, message, username = "" }, fetcher = fetch) {
   const replyEmail = email.trim();
@@ -32,9 +38,9 @@ export async function sendSupportRequest({ category, email, message, username = 
     });
     result = await response.json();
   } catch {
-    throw new Error(SEND_ERROR);
+    throw new SupportDeliveryError();
   }
   if (!response.ok || (result?.success !== true && result?.success !== "true")) {
-    throw new Error(SEND_ERROR);
+    throw new SupportDeliveryError();
   }
 }
