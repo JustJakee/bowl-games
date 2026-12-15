@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { normalizePayoutDraft, toDraft } from "./AdminPayoutsPage.jsx";
+import { renderToStaticMarkup } from "react-dom/server";
+import { normalizePayoutDraft, PayoutSummary, toDraft } from "./AdminPayoutsPage.jsx";
 import { parsePayoutTiers } from "../../shared/prizeRules.mjs";
 
 const fourAmounts = [
@@ -10,7 +11,16 @@ const fourAmounts = [
   { position: 4, amount: "0", label: "" },
 ];
 
-test("admin inputs four exact dollar amounts totaling the paid pool", () => {
+test("admin sees the full prize pool and collected fees separately", () => {
+  const markup = renderToStaticMarkup(<PayoutSummary summary={{
+    totalEntryCount: 20, confirmedPaidEntryCount: 15, prizePoolCents: 10000,
+  }} />);
+  const text = markup.replace(/<style[^>]*>.*?<\/style>|<[^>]*>/gs, "");
+  assert.match(text, /Total entries20Current prize pool\$100\.00/);
+  assert.match(text, /Confirmed paid entries15Fees collected\$75\.00/);
+});
+
+test("admin inputs four exact dollar amounts totaling the full prize pool", () => {
   const tiers = normalizePayoutDraft(fourAmounts, 1000);
   assert.deepEqual(tiers.map((tier) => tier.amountCents), [500, 500, 0, 0]);
   assert.deepEqual(toDraft(tiers, 1000).map((tier) => tier.amount), ["5.00", "5.00", "0.00", "0.00"]);

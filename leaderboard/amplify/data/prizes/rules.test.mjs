@@ -41,8 +41,8 @@ test("the server returns only aggregate data for an active season", () => {
     config: { payoutConfigJson: tiers },
   });
   assert.deepEqual(summary, {
-    seasonId: "season-1", confirmedPaidEntryCount: 1,
-    prizePoolCents: 500, payoutConfigJson: tiers,
+    seasonId: "season-1", totalEntryCount: 2, confirmedPaidEntryCount: 1,
+    prizePoolCents: 1000, payoutConfigJson: tiers,
   });
   assert.equal("entries" in summary, false);
   assert.throws(() => buildPrizeSummary({

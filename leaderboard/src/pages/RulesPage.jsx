@@ -2,7 +2,7 @@ import { Box, Stack, Typography } from "@mui/material";
 import Panel from "../components/common/Panel.jsx";
 import { useScoreboard } from "../context/NCAAFDataContext.jsx";
 import { usePrizeSummary } from "../hooks/usePrizeSummary.js";
-import { formatUsdCents, parsePayoutTiers } from "../../shared/prizeRules.mjs";
+import { ENTRY_FEE_CENTS, formatUsdCents, parsePayoutTiers } from "../../shared/prizeRules.mjs";
 import { resolvedTiebreakerGame } from "../../shared/gameEligibility.mjs";
 import { formatPlace, formatRulesDeadline } from "../utils/rulesPresentation.js";
 
@@ -36,7 +36,7 @@ export const RulesContent = ({ deadline, summary, loading, tiebreakerRequired = 
       </Box>
 
       <RuleSection title="Entry & Payment">
-        <Typography>Entry is $5 per player. Only confirmed paid entries contribute to the prize pool.</Typography>
+        <Typography>Entry is {formatUsdCents(ENTRY_FEE_CENTS)} per player. Every entry counts toward the prize pool, paid or unpaid.</Typography>
       </RuleSection>
 
       <RuleSection title="Pick Deadline">

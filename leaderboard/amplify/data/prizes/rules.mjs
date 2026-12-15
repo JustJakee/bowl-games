@@ -1,6 +1,6 @@
 import {
   calculatePrizePoolCents,
-  countConfirmedPaidEntries,
+  countPrizeEntries,
   parsePayoutTiers,
   validatePayoutTiers,
 } from "../../../shared/prizeRules.mjs";
@@ -24,11 +24,12 @@ export const assertActivePrizeSeason = (season, seasonId) => {
 
 export const buildPrizeSummary = ({ season, seasonId, entries, picks, config }) => {
   assertActivePrizeSeason(season, seasonId);
-  const confirmedPaidEntryCount = countConfirmedPaidEntries({ entries, picks, seasonId });
+  const { totalEntryCount, confirmedPaidEntryCount } = countPrizeEntries({ entries, picks, seasonId });
   return {
     seasonId,
+    totalEntryCount,
     confirmedPaidEntryCount,
-    prizePoolCents: calculatePrizePoolCents(confirmedPaidEntryCount),
+    prizePoolCents: calculatePrizePoolCents(totalEntryCount),
     payoutConfigJson: config?.payoutConfigJson || null,
   };
 };

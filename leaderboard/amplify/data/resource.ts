@@ -462,6 +462,7 @@ const schema = a
       .handler(a.handler.function(securePicks)),
     PrizePoolSummary: a.customType({
       seasonId: a.id().required(),
+      totalEntryCount: a.integer().required(),
       confirmedPaidEntryCount: a.integer().required(),
       prizePoolCents: a.integer().required(),
       payoutConfigJson: a.string(),

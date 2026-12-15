@@ -11,7 +11,7 @@ test("prize summary reads only the aggregate operation and verifies its amount",
   __setPrizeDataClientForTests({ queries: {
     prizePoolSummary: async (...args) => {
       calls.push(args);
-      return { data: { seasonId: "season-1", confirmedPaidEntryCount: 2,
+      return { data: { seasonId: "season-1", totalEntryCount: 2, confirmedPaidEntryCount: 1,
         prizePoolCents: 1000, payoutConfigJson: null } };
     },
   } });
@@ -24,14 +24,23 @@ test("prize summary reads only the aggregate operation and verifies its amount",
 });
 
 test("invalid aggregate responses and unconfirmed payout writes fail closed", async () => {
+  const summary = { seasonId: "season-1", totalEntryCount: 2, confirmedPaidEntryCount: 1, prizePoolCents: 1000 };
+  let data;
   __setPrizeDataClientForTests({
-    queries: { prizePoolSummary: async () => ({ data: {
-      seasonId: "season-1", confirmedPaidEntryCount: 2, prizePoolCents: 500,
-    } }) },
+    queries: { prizePoolSummary: async () => ({ data }) },
     mutations: { publishSeasonPayouts: async () => ({ data: "unexpected" }) },
   });
   try {
-    await assert.rejects(loadPrizeSummary({ seasonId: "season-1" }), /could not be verified/);
+    for (const invalid of [
+      { prizePoolCents: 500 },
+      { totalEntryCount: undefined },
+      { totalEntryCount: 1.5, prizePoolCents: 750 },
+      { confirmedPaidEntryCount: 3 },
+      { confirmedPaidEntryCount: -1 },
+    ]) {
+      data = { ...summary, ...invalid };
+      await assert.rejects(loadPrizeSummary({ seasonId: "season-1" }), /could not be verified/);
+    }
     await assert.rejects(publishSeasonPayouts({ seasonId: "season-1", tiers: [
       { position: 1, amountCents: 500 }, { position: 2, amountCents: 0 },
       { position: 3, amountCents: 0 }, { position: 4, amountCents: 0 },
