@@ -21,8 +21,8 @@ after(() => { delete globalThis.__prizeContractClient; });
 const player = { sub: "player-1", groups: ["player"] };
 const admin = { sub: "admin-1", groups: ["admin"] };
 const tiers = JSON.stringify([
-  { position: 1, amountCents: 300, label: "Champion" },
-  { position: 2, amountCents: 200, label: "Runner up" },
+  { position: 1, amountCents: 600, label: "Champion" },
+  { position: 2, amountCents: 400, label: "Runner up" },
   { position: 3, amountCents: 0, label: "" },
   { position: 4, amountCents: 0, label: "" },
 ]);
@@ -70,11 +70,11 @@ beforeEach(() => {
   };
 });
 
-test("the player query pages server records but returns only the paid aggregate", async () => {
+test("the player query counts paid and unpaid entries across pages and returns only aggregates", async () => {
   const result = await handler({ fieldName: "prizePoolSummary", arguments: { seasonId: "season-1" }, identity: player });
   assert.deepEqual(result, {
-    seasonId: "season-1", confirmedPaidEntryCount: 1,
-    prizePoolCents: 500, payoutConfigJson: null,
+    seasonId: "season-1", totalEntryCount: 2, confirmedPaidEntryCount: 1,
+    prizePoolCents: 1000, payoutConfigJson: null,
   });
   assert.equal(entryReads.length, 2);
   assert.equal("entries" in result, false);
@@ -114,16 +114,18 @@ test("server rejects allocations below or above the freshly calculated pool", as
       { position: 4, amountCents: 0 },
     ]),
   }, identity: admin });
-  await assert.rejects(handler(makeEvent(499)), /current prize pool/);
-  await assert.rejects(handler(makeEvent(501)), /current prize pool/);
+  await assert.rejects(handler(makeEvent(500)), /current prize pool/);
+  await assert.rejects(handler(makeEvent(999)), /current prize pool/);
+  await assert.rejects(handler(makeEvent(1001)), /current prize pool/);
   assert.deepEqual(writes, []);
 
-  await handler(makeEvent(500));
-  entries.push({ id: "entry-3", owner: "owner-3", seasonId: "season-1", paymentStatus: "paid" });
-  await assert.rejects(handler(makeEvent(500)), /current prize pool/);
+  entries[0].paymentStatus = "unpaid";
+  await handler(makeEvent(1000));
+  entries.push({ id: "entry-3", owner: "owner-3", seasonId: "season-1", paymentStatus: "unpaid" });
+  await assert.rejects(handler(makeEvent(1000)), /current prize pool/);
   assert.equal(writes.length, 1);
   assert.equal(payout.payoutConfigJson, JSON.stringify([
-    { position: 1, amountCents: 500, label: "" },
+    { position: 1, amountCents: 1000, label: "" },
     { position: 2, amountCents: 0, label: "" },
     { position: 3, amountCents: 0, label: "" },
     { position: 4, amountCents: 0, label: "" },

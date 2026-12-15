@@ -16,8 +16,8 @@ test("Rules page presents the fixed entry fee and effective lock with timezone",
   const markup = renderToStaticMarkup(<RulesContent deadline={deadline} summary={null} loading={false} />);
   assert.match(markup, /Rules &amp; Prizes/);
   assert.doesNotMatch(markup, /Entry Fee|Picks Lock/);
-  assert.match(markup, /Entry is \$5 per player/);
-  assert.match(markup, /Only confirmed paid entries contribute to the prize pool/);
+  assert.match(markup, /Entry is \$5\.00 per player/);
+  assert.match(markup, /Every entry counts toward the prize pool, paid or unpaid/);
   assert.match(markup, /Exact tiebreaker rules: If players finish with the same number of correct picks, the tiebreaker determines the winner\./);
   assert.match(markup, /Deadline unavailable|December 19, 2026/);
   assert.equal(formatRulesDeadline(null, []), "Deadline unavailable");
@@ -33,7 +33,7 @@ test("rules omit the tiebreaker when the matchup is not eligible", () => {
 test("unconfigured payouts show no awarded zero-dollar amounts", () => {
   const markup = renderToStaticMarkup(<RulesContent
     deadline="Deadline unavailable"
-    summary={{ confirmedPaidEntryCount: 0, prizePoolCents: 0, payoutConfigJson: null }}
+    summary={{ totalEntryCount: 0, confirmedPaidEntryCount: 0, prizePoolCents: 0, payoutConfigJson: null }}
     loading={false}
   />);
   assert.match(payoutSection(markup), /Payouts To Be Determined/);
@@ -51,7 +51,7 @@ test("an unavailable payout query leaves a quiet to be determined state", () => 
 test("Rules payout section contains only four configured dollar amounts", () => {
   const markup = renderToStaticMarkup(<RulesContent
     deadline="December 19, 2026 at 12:00 PM CST"
-    summary={{ confirmedPaidEntryCount: 2, prizePoolCents: 1000, payoutConfigJson: JSON.stringify([
+    summary={{ totalEntryCount: 2, confirmedPaidEntryCount: 1, prizePoolCents: 1000, payoutConfigJson: JSON.stringify([
       { position: 1, amountCents: 500, label: "Champion" },
       { position: 2, amountCents: 500, label: "Runner up" },
       { position: 3, amountCents: 0, label: "" },

@@ -6,7 +6,7 @@ import Panel from "../components/common/Panel.jsx";
 import { useScoreboard } from "../context/NCAAFDataContext.jsx";
 import { usePrizeSummary } from "../hooks/usePrizeSummary.js";
 import { publishSeasonPayouts } from "../data/prizeRepository.js";
-import { calculatePayouts, formatUsdCents, MAX_PAYOUT_PLACES, parsePayoutTiers, validatePayoutTiers } from "../../shared/prizeRules.mjs";
+import { calculatePayouts, ENTRY_FEE_CENTS, formatUsdCents, MAX_PAYOUT_PLACES, parsePayoutTiers, validatePayoutTiers } from "../../shared/prizeRules.mjs";
 import { formatPlace } from "../utils/rulesPresentation.js";
 
 export const toDraft = (tiers, poolCents) => {
@@ -44,6 +44,27 @@ export const normalizePayoutDraft = (draft, poolCents) => {
   return tiers;
 };
 
+export const PayoutSummary = ({ summary }) => (
+  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(4, 1fr)" }, gap: 2 }}>
+    <Box>
+      <Typography color="text.secondary" variant="body2">Total entries</Typography>
+      <Typography variant="h5">{summary.totalEntryCount}</Typography>
+    </Box>
+    <Box>
+      <Typography color="text.secondary" variant="body2">Current prize pool</Typography>
+      <Typography variant="h5" color="primary.main">{formatUsdCents(summary.prizePoolCents)}</Typography>
+    </Box>
+    <Box>
+      <Typography color="text.secondary" variant="body2">Confirmed paid entries</Typography>
+      <Typography variant="h5">{summary.confirmedPaidEntryCount}</Typography>
+    </Box>
+    <Box>
+      <Typography color="text.secondary" variant="body2">Fees collected</Typography>
+      <Typography variant="h5">{formatUsdCents(summary.confirmedPaidEntryCount * ENTRY_FEE_CENTS)}</Typography>
+    </Box>
+  </Box>
+);
+
 const AdminPayoutsPage = () => {
   const { season } = useScoreboard();
   const { summary, loading, error, reload } = usePrizeSummary();
@@ -70,7 +91,7 @@ const AdminPayoutsPage = () => {
     }
     draftScopeRef.current = scope;
     setDirty(false);
-  }, [season?.id, summary?.payoutConfigJson]);
+  }, [season?.id, summary?.payoutConfigJson, summary?.prizePoolCents]);
 
   const update = (index, field, value) => {
     setDraft((current) => current.map((tier, tierIndex) =>
@@ -116,18 +137,13 @@ const AdminPayoutsPage = () => {
       <Box>
         <Typography component="h1" variant="h4" sx={{ fontWeight: 900 }}>Season Payouts</Typography>
         <Typography color="text.secondary" sx={{ mt: 0.75 }}>
-          Publish dollar amounts for {season?.name || "the active season"}. Review the allocation if confirmed payments change.
+          Publish dollar amounts for {season?.name || "the active season"}. Each entry adds {formatUsdCents(ENTRY_FEE_CENTS)} to the prize pool, paid or unpaid.
         </Typography>
       </Box>
       <Panel>
         {loading && !summary ? <CircularProgress size={24} aria-label="Loading prize information" /> : null}
         {error ? <Alert severity="warning" action={<Button color="inherit" onClick={reload}>Retry</Button>}>{error}</Alert> : null}
-        {summary ? (
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={3}>
-            <Box><Typography color="text.secondary" variant="body2">Confirmed paid entries</Typography><Typography variant="h5">{summary.confirmedPaidEntryCount}</Typography></Box>
-            <Box><Typography color="text.secondary" variant="body2">Current prize pool</Typography><Typography variant="h5" color="primary.main">{formatUsdCents(summary.prizePoolCents)}</Typography></Box>
-          </Stack>
-        ) : null}
+        {summary ? <PayoutSummary summary={summary} /> : null}
       </Panel>
       <Panel component="section">
         <Typography component="h2" variant="h6" sx={{ fontWeight: 800 }}>Winning places</Typography>
@@ -141,7 +157,7 @@ const AdminPayoutsPage = () => {
         ) : null}
         {summary?.payoutConfigJson && totalCents !== null && totalCents !== summary.prizePoolCents ? (
           <Alert severity="warning" sx={{ mb: 2 }}>
-            The paid-entry pool has changed. Review the four amounts before publishing an updated allocation.
+            The four amounts don’t match the current prize pool. Review them before publishing.
           </Alert>
         ) : null}
         {summary && !summary.payoutConfigJson ? <Typography sx={{ mb: 2 }}>No payout distribution configured.</Typography> : null}

@@ -3,7 +3,7 @@ import test from "node:test";
 import {
   calculatePayouts,
   calculatePrizePoolCents,
-  countConfirmedPaidEntries,
+  countPrizeEntries,
   formatUsdCents,
   parsePayoutTiers,
   validatePayoutTiers,
@@ -15,7 +15,7 @@ const entry = (id, owner, paymentStatus, extra = {}) => ({
   updatedAt: "2026-01-01T00:00:00Z", ...extra,
 });
 
-test("only canonical, active-season, explicitly paid entries enter the pool", () => {
+test("each active-season player counts once regardless of payment status", () => {
   const entries = [
     entry("old", "owner-1", "paid"),
     entry("current", "owner-1", "unpaid", { updatedAt: "2026-01-03T00:00:00Z" }),
@@ -30,16 +30,17 @@ test("only canonical, active-season, explicitly paid entries enter the pool", ()
     entry("other-season", "owner-9", "paid", { seasonId: "season-2" }),
     entry("unattributed", null, "paid"),
   ];
-  assert.equal(countConfirmedPaidEntries({ entries, seasonId: "season-1" }), 2);
-  assert.equal(calculatePrizePoolCents(2), 1000);
-  assert.equal(formatUsdCents(1000), "$10.00");
-  assert.equal(countConfirmedPaidEntries({ entries: [], seasonId: "season-1" }), 0);
+  const counts = countPrizeEntries({ entries, seasonId: "season-1" });
+  assert.deepEqual(counts, { totalEntryCount: 7, confirmedPaidEntryCount: 2 });
+  assert.equal(formatUsdCents(calculatePrizePoolCents(counts.totalEntryCount)), "$35.00");
+  assert.deepEqual(countPrizeEntries({ entries: [], seasonId: "season-1" }),
+    { totalEntryCount: 0, confirmedPaidEntryCount: 0 });
   assert.equal(calculatePrizePoolCents(0), 0);
 
   const afterPayment = entries.map((row) => row.id === "current"
     ? { ...row, paymentStatus: "paid" } : row);
-  assert.equal(countConfirmedPaidEntries({ entries: afterPayment, seasonId: "season-1" }), 3);
-  assert.equal(calculatePrizePoolCents(3), 1500);
+  assert.deepEqual(countPrizeEntries({ entries: afterPayment, seasonId: "season-1" }),
+    { totalEntryCount: 7, confirmedPaidEntryCount: 3 });
 });
 
 test("legacy canonical selection considers latest pick activity", () => {
@@ -48,7 +49,8 @@ test("legacy canonical selection considers latest pick activity", () => {
     entry("newer-entry", "owner-1", "unpaid", { updatedAt: "2026-01-03T00:00:00Z" }),
   ];
   const picks = [{ entryId: "older-edit", updatedAt: "2026-01-04T00:00:00Z" }];
-  assert.equal(countConfirmedPaidEntries({ entries, picks, seasonId: "season-1" }), 1);
+  assert.deepEqual(countPrizeEntries({ entries, picks, seasonId: "season-1" }),
+    { totalEntryCount: 1, confirmedPaidEntryCount: 1 });
 });
 
 test("four fixed payout tiers allow zero and require consecutive cent amounts", () => {
@@ -73,7 +75,7 @@ test("four fixed payout tiers allow zero and require consecutive cent amounts", 
   ]), /non-negative/);
 });
 
-test("fixed dollar payouts remain unchanged when paid entry count changes", () => {
+test("fixed dollar payouts remain unchanged when total entry count changes", () => {
   const tiers = validatePayoutTiers([
     { position: 1, amountCents: 500 }, { position: 2, amountCents: 500 },
     { position: 3, amountCents: 0 }, { position: 4, amountCents: 0 },
@@ -90,8 +92,7 @@ test("existing percentage records remain readable until an admin replaces them",
   ]));
   assert.deepEqual(calculatePayouts(1, tiers).map((tier) => tier.payoutCents), [0, 0, 1]);
   assert.deepEqual(calculatePayouts(2, tiers).map((tier) => tier.payoutCents), [1, 0, 1]);
-  const paidCount = 7;
-  const payouts = calculatePayouts(calculatePrizePoolCents(paidCount), tiers);
+  const payouts = calculatePayouts(calculatePrizePoolCents(7), tiers);
   assert.equal(payouts.reduce((sum, tier) => sum + tier.payoutCents, 0), 3500);
   assert.deepEqual(calculatePayouts(0, tiers).map((tier) => tier.payoutCents), [0, 0, 0]);
 });

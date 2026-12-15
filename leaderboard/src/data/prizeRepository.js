@@ -1,5 +1,5 @@
 import { dataClient as configuredDataClient } from "../auth/amplifyConfig";
-import { validatePayoutTiers } from "../../shared/prizeRules.mjs";
+import { ENTRY_FEE_CENTS, validatePayoutTiers } from "../../shared/prizeRules.mjs";
 
 let dataClientOverride = null;
 export const __setPrizeDataClientForTests = (client) => {
@@ -16,10 +16,13 @@ export const loadPrizeSummary = async ({ seasonId }) => {
   const summary = result?.data;
   if (
     summary?.seasonId !== seasonId ||
+    !Number.isSafeInteger(summary.totalEntryCount) ||
+    summary.totalEntryCount < 0 ||
     !Number.isSafeInteger(summary.confirmedPaidEntryCount) ||
     summary.confirmedPaidEntryCount < 0 ||
+    summary.confirmedPaidEntryCount > summary.totalEntryCount ||
     !Number.isSafeInteger(summary.prizePoolCents) ||
-    summary.prizePoolCents !== summary.confirmedPaidEntryCount * 500
+    summary.prizePoolCents !== summary.totalEntryCount * ENTRY_FEE_CENTS
   ) throw new Error("The prize pool response could not be verified.");
   return summary;
 };

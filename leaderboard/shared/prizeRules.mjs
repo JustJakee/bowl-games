@@ -66,24 +66,28 @@ export const parsePayoutTiers = (value) => {
   return validatePayoutTiers(parsed);
 };
 
-export const countConfirmedPaidEntries = ({ entries = [], picks = [], seasonId }) => {
+export const countPrizeEntries = ({ entries = [], picks = [], seasonId }) => {
   // Owner is the stable identity for current entries. Legacy rows with and
-  // without profile linkage must not become two paid places for one owner.
+  // without profile linkage must not count twice for one owner.
   const normalizedEntries = entries.filter((entry) =>
     entry?.owner || entry?.userProfileId || entry?.userProfile?.id,
   ).map((entry) => entry?.owner
     ? { ...entry, userProfileId: null, userProfile: null }
     : entry);
-  return selectCanonicalEntriesByUser({ entries: normalizedEntries, picks, seasonId }).filter(
-    (entry) => String(entry.paymentStatus || "").toLowerCase() === "paid",
-  ).length;
+  const currentEntries = selectCanonicalEntriesByUser({ entries: normalizedEntries, picks, seasonId });
+  return {
+    totalEntryCount: currentEntries.length,
+    confirmedPaidEntryCount: currentEntries.filter(
+      (entry) => String(entry.paymentStatus || "").toLowerCase() === "paid",
+    ).length,
+  };
 };
 
-export const calculatePrizePoolCents = (paidCount) => {
-  if (!Number.isSafeInteger(paidCount) || paidCount < 0 ||
-      !Number.isSafeInteger(paidCount * ENTRY_FEE_CENTS))
-    throw new Error("The confirmed paid entry count is invalid.");
-  return paidCount * ENTRY_FEE_CENTS;
+export const calculatePrizePoolCents = (totalEntryCount) => {
+  if (!Number.isSafeInteger(totalEntryCount) || totalEntryCount < 0 ||
+      !Number.isSafeInteger(totalEntryCount * ENTRY_FEE_CENTS))
+    throw new Error("The total entry count is invalid.");
+  return totalEntryCount * ENTRY_FEE_CENTS;
 };
 
 export const calculatePayouts = (poolCents, tiers) => {
