@@ -17,14 +17,17 @@ export function planScoreUpdates(stored, incoming, seasonId) {
   for (const event of incoming) {
     const game = known.get(event.sourceEventId);
     if (!game || terminal.has(game.status) || game.espnSyncPaused) continue;
-    if (!hasResolvedGameTeams(game) || game.teamAAbbr !== event.teamAAbbr ||
-        game.teamBAbbr !== event.teamBAbbr || !sameKickoff(game.kickoffAt, event.kickoffAt)) {
+    const sameOrder = game.teamAAbbr === event.teamAAbbr && game.teamBAbbr === event.teamBAbbr;
+    const reversed = game.teamAAbbr === event.teamBAbbr && game.teamBAbbr === event.teamAAbbr;
+    if (!hasResolvedGameTeams(game) || (!sameOrder && !reversed) || !sameKickoff(game.kickoffAt, event.kickoffAt)) {
       if (hasResolvedGameTeams(game) || hasResolvedGameTeams(event)) review.push(game.sourceEventId);
       continue;
     }
     if (event.status === "scheduled") continue;
     if (event.status === "in_progress" && (event.teamAScore == null || event.teamBScore == null)) continue;
     const patch = Object.fromEntries(SCORE_FIELDS.map((key) => [key, event[key] ?? null]));
+    // Scores are positional, but winnerTeam already identifies the team by abbreviation.
+    if (reversed) [patch.teamAScore, patch.teamBScore] = [patch.teamBScore, patch.teamAScore];
     if (SCORE_FIELDS.some((key) => (game[key] ?? null) !== patch[key]))
       updates.push({ game, patch });
   }

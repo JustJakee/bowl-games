@@ -32,3 +32,26 @@ test("no writes for stale, unresolved, manual, or absent rows", () => {
   ]) assert.deepEqual(planScoreUpdates([stored], [event], seasonId), { updates: [], review: ["1"] });
   assert.throws(() => planScoreUpdates([game, game], [final], seasonId), /duplicated/);
 });
+
+test("Frisco Football Classic keeps scores in stored order when ESPN flips home and away", () => {
+  const stored = { ...game, id: "game-bowl-2026-401874404", sourceEventId: "401874404",
+    kickoffAt: "2026-12-16T02:00:00Z", teamAAbbr: "UNT", teamBAbbr: "BUFF" };
+  const incoming = { ...stored, teamAAbbr: "BUFF", teamBAbbr: "UNT",
+    status: "final", statusDetail: "Final", teamAScore: 35, teamBScore: 44, winnerTeam: "UNT" };
+  assert.deepEqual(planScoreUpdates([stored], [incoming], seasonId), {
+    updates: [{ game: stored, patch: {
+      status: "final", statusDetail: "Final", teamAScore: 44, teamBScore: 35, winnerTeam: "UNT",
+    } }],
+    review: [],
+  });
+});
+
+test("reversed live scores preserve zero and repeated polls skip unchanged scores", () => {
+  const reversed = { ...live, teamAAbbr: "BBB", teamBAbbr: "AAA" };
+  const { updates } = planScoreUpdates([game], [reversed], seasonId);
+  const expected = { ...live, teamAScore: 14, teamBScore: 0, winnerTeam: null };
+  assert.deepEqual({ ...game, ...updates[0].patch }, expected);
+  assert.deepEqual(planScoreUpdates([expected], [reversed], seasonId), { updates: [], review: [] });
+  assert.deepEqual(planScoreUpdates([game], [{ ...reversed, kickoffAt: "2026-12-13T17:00:00Z" }], seasonId),
+    { updates: [], review: ["1"] });
+});
