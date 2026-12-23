@@ -2,7 +2,9 @@ import { hasResolvedGameTeams } from "../../../shared/gameEligibility.mjs";
 
 export const SCORE_FIELDS = ["status", "statusDetail", "teamAScore", "teamBScore", "winnerTeam"];
 const terminal = new Set(["final", "canceled"]);
-const sameKickoff = (left, right) => Date.parse(left) === Date.parse(right);
+const KICKOFF_TOLERANCE_MS = 60 * 60 * 1000;
+const withinKickoffTolerance = (left, right) =>
+  Math.abs(Date.parse(left) - Date.parse(right)) <= KICKOFF_TOLERANCE_MS;
 
 export function planScoreUpdates(stored, incoming, seasonId) {
   const known = new Map();
@@ -19,7 +21,8 @@ export function planScoreUpdates(stored, incoming, seasonId) {
     if (!game || terminal.has(game.status) || game.espnSyncPaused) continue;
     const sameOrder = game.teamAAbbr === event.teamAAbbr && game.teamBAbbr === event.teamBAbbr;
     const reversed = game.teamAAbbr === event.teamBAbbr && game.teamBAbbr === event.teamAAbbr;
-    if (!hasResolvedGameTeams(game) || (!sameOrder && !reversed) || !sameKickoff(game.kickoffAt, event.kickoffAt)) {
+    if (!hasResolvedGameTeams(game) || (!sameOrder && !reversed) ||
+        !withinKickoffTolerance(game.kickoffAt, event.kickoffAt)) {
       if (hasResolvedGameTeams(game) || hasResolvedGameTeams(event)) review.push(game.sourceEventId);
       continue;
     }
