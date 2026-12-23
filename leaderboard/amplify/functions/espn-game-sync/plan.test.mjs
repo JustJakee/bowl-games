@@ -80,4 +80,3 @@ test("reversed live scores preserve zero and repeated polls skip unchanged score
   assert.deepEqual(planScoreUpdates([game], [{ ...reversed, kickoffAt: "2026-12-13T17:00:00Z" }], seasonId),
     { updates: [], review: ["1"] });
 });
-

@@ -37,4 +37,3 @@ export function planScoreUpdates(stored, incoming, seasonId) {
   updates.sort((a, b) => Number(terminal.has(b.patch.status)) - Number(terminal.has(a.patch.status)));
   return { updates, review };
 }
-
