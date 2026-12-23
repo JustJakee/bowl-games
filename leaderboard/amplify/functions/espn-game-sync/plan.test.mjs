@@ -33,6 +33,31 @@ test("no writes for stale, unresolved, manual, or absent rows", () => {
   assert.throws(() => planScoreUpdates([game, game], [final], seasonId), /duplicated/);
 });
 
+test("Independence Bowl syncs scores when ESPN moves kickoff ten minutes later", () => {
+  const stored = { ...game, id: "game-bowl-2026-401874411", sourceEventId: "401874411",
+    kickoffAt: "2026-12-23T01:30:00.000Z", teamAAbbr: "ASU", teamBAbbr: "WASH" };
+  const incoming = { ...stored, kickoffAt: "2026-12-23T01:40:00Z",
+    status: "in_progress", statusDetail: "11:58 - 2nd", teamAScore: 14, teamBScore: 21 };
+  assert.deepEqual(planScoreUpdates([stored], [incoming], seasonId), {
+    updates: [{ game: stored, patch: {
+      status: "in_progress", statusDetail: "11:58 - 2nd", teamAScore: 14, teamBScore: 21, winnerTeam: null,
+    } }],
+    review: [],
+  });
+});
+
+test("final scores sync up to one hour early or late and larger or invalid shifts require review", () => {
+  for (const kickoffAt of ["2026-12-12T16:00:00Z", "2026-12-12T18:00:00Z"]) {
+    const { updates, review } = planScoreUpdates([game], [{ ...final, kickoffAt }], seasonId);
+    assert.deepEqual(review, []);
+    assert.equal(updates[0].patch.winnerTeam, "BBB");
+  }
+  for (const kickoffAt of ["2026-12-12T15:59:59.999Z", "2026-12-12T18:00:00.001Z", "invalid"]) {
+    assert.deepEqual(planScoreUpdates([game], [{ ...final, kickoffAt }], seasonId),
+      { updates: [], review: ["1"] });
+  }
+});
+
 test("Frisco Football Classic keeps scores in stored order when ESPN flips home and away", () => {
   const stored = { ...game, id: "game-bowl-2026-401874404", sourceEventId: "401874404",
     kickoffAt: "2026-12-16T02:00:00Z", teamAAbbr: "UNT", teamBAbbr: "BUFF" };
@@ -55,3 +80,4 @@ test("reversed live scores preserve zero and repeated polls skip unchanged score
   assert.deepEqual(planScoreUpdates([game], [{ ...reversed, kickoffAt: "2026-12-13T17:00:00Z" }], seasonId),
     { updates: [], review: ["1"] });
 });
+
